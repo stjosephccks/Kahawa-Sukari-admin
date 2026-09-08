@@ -143,10 +143,22 @@ export default async function handle(req, res) {
     }
 
     if (method === "DELETE") {
-      const { id } = req.query;
+      const { id, ids } = req.query;
       
+      if (ids) {
+        const idList = ids.split(',').map(s => s.trim()).filter(Boolean);
+        if (idList.length === 0) {
+          return res.status(400).json({ error: "No valid IDs provided for deletion" });
+        }
+        const deleteResult = await Zaka.deleteMany({ _id: { $in: idList } });
+        return res.json({
+          message: `${deleteResult.deletedCount} zaka record(s) deleted successfully`,
+          deletedCount: deleteResult.deletedCount
+        });
+      }
+
       if (!id) {
-        return res.status(400).json({ error: "ID is required for deletion" });
+        return res.status(400).json({ error: "ID or IDs are required for deletion" });
       }
 
       const zakaDoc = await Zaka.findByIdAndDelete(id);

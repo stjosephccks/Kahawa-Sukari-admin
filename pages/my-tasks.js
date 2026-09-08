@@ -158,7 +158,7 @@ export default function MyTasksPage() {
 
                         {selectedTaskList && (
                             <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                                <div className="bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-4">
+                                <div className="bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-3">
                                     <h2 className="text-2xl font-bold text-white">DAILY TASK LIST</h2>
                                     <div className="mt-2 flex items-center gap-4 text-white">
                                         <span className="font-medium">TASK HIGHLIGHT DATE:</span>

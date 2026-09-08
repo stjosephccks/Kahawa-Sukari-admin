@@ -138,7 +138,7 @@ export default function MyLeavePage() {
 
     return (
         <Layout>
-            <div className="max-w-6xl mx-auto px-4 py-6">
+            <div className="w-full mx-auto px-4 py-6">
                 <div className="mb-6">
                     <div className="flex justify-between items-center mb-4">
                         <div>
@@ -211,7 +211,7 @@ export default function MyLeavePage() {
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {myAbsences.map((absence) => (
                                         <tr key={absence._id} className="hover:bg-gray-50">
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <span 
                                                     className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full text-white"
                                                     style={{backgroundColor: getTypeColor(absence.absenceType)}}
@@ -219,23 +219,23 @@ export default function MyLeavePage() {
                                                     {absence.customTypeName || absenceTypes.find(t => t.value === absence.absenceType)?.label}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {new Date(absence.startDate).toLocaleDateString()}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {new Date(absence.endDate).toLocaleDateString()}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm font-semibold text-gray-900">
                                                 {absence.isPartialDay ? (
                                                     <span className="text-blue-600">{absence.totalHours}h ({absence.startTime} - {absence.endTime})</span>
                                                 ) : (
                                                     <span>{absence.totalDays} {absence.totalDays === 1 ? 'day' : 'days'}</span>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
+                                            <td className="px-3.5 py-3 text-sm text-gray-500 max-w-xs truncate">
                                                 {absence.reason || '-'}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(absence.status)}`}>
                                                     {absence.status}
                                                 </span>
@@ -243,7 +243,7 @@ export default function MyLeavePage() {
                                                     <p className="text-xs text-red-600 mt-1">{absence.rejectionReason}</p>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                                                 {absence.status === 'pending' && (
                                                     <button
                                                         onClick={() => handleCancel(absence._id)}
@@ -265,7 +265,7 @@ export default function MyLeavePage() {
             {showForm && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full">
-                        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 rounded-t-xl">
+                        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3.5 py-3 rounded-t-xl">
                             <h2 className="text-xl font-bold">Request Leave</h2>
                             <p className="text-sm opacity-90 mt-1">Submit your leave request for approval</p>
                         </div>

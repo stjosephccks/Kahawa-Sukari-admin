@@ -117,7 +117,7 @@ export default function EmployeesPage() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="w-full mx-auto px-4 py-6">
                 <div className="mb-6">
                     <div className="flex justify-between items-center mb-4">
                         <h1 className="text-3xl font-bold text-gray-800">Employee Management</h1>
@@ -193,33 +193,33 @@ export default function EmployeesPage() {
                             <tbody className="bg-white divide-y divide-gray-200">
                                 {employees.map((employee) => (
                                     <tr key={employee._id} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                                             {employee.employeeNumber}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                             {employee.fullName}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {employee.email}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {employee.mobileNumber}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {employee.department || '-'}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {employee.position || '-'}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
+                                        <td className="px-3.5 py-3 whitespace-nowrap">
                                             <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(employee.status)}`}>
                                                 {employee.status.replace('_', ' ')}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-semibold">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900 font-semibold">
                                             {employee.totalAbsenceDays || 0}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                                             <button
                                                 onClick={() => handleEdit(employee)}
                                                 className="text-blue-600 hover:text-blue-900 mr-3"
@@ -241,7 +241,7 @@ export default function EmployeesPage() {
                         </table>
                     </div>
 
-                    <div className="bg-gray-50 px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+                    <div className="bg-gray-50 px-3 py-2 flex items-center justify-between border-t border-gray-200 sm:px-6">
                         <div className="flex-1 flex justify-between sm:hidden">
                             <button
                                 onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
@@ -290,8 +290,8 @@ export default function EmployeesPage() {
 
             {showForm && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-                        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4">
+                    <div className="bg-white rounded-xl shadow-2xl w-full w-full max-h-[90vh] overflow-y-auto">
+                        <div className="sticky top-0 bg-white border-b border-gray-200 px-3.5 py-3">
                             <h2 className="text-2xl font-bold text-gray-800">
                                 {editingEmployee ? 'Edit Employee' : 'Add New Employee'}
                             </h2>

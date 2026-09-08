@@ -33,7 +33,7 @@ export default function Events() {
   
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Events</h1>
           <Link
@@ -58,9 +58,9 @@ export default function Events() {
             <tbody className="divide-y divide-gray-200 bg-white">
               {events.map(event => (
                 <tr key={event._id} className="hover:bg-gray-50 transition">
-                  <td className="px-6 py-4 text-sm text-gray-900">{event.title}</td>
-                  <td className="px-6 py-4 text-sm text-gray-700">{event.description}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-3.5 py-3 text-sm text-gray-900">{event.title}</td>
+                  <td className="px-3.5 py-3 text-sm text-gray-700">{event.description}</td>
+                  <td className="px-3.5 py-3">
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         event.published
@@ -71,10 +71,10 @@ export default function Events() {
                       {event.published ? 'Published' : 'Draft'}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-gray-700">
+                  <td className="px-3.5 py-3 text-sm text-gray-700">
                     {formatDateForDisplay(event.date)}
                   </td>
-                  <td className="px-6 py-4 flex items-center gap-3">
+                  <td className="px-3.5 py-3 flex items-center gap-3">
                     <Link
                       href={`/events/edit/${event._id}`}
                       className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-800 transition"

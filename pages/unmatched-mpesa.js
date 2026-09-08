@@ -147,7 +147,7 @@ export default function UnmatchedMpesa() {
 
     return (
         <Layout>
-            <div className="w-full px-2 sm:px-6 py-4">
+            <div className="w-full px-2 sm:px-3.5 py-3">
                 {/* Header Title & Bulk Action Bar */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                     <div>

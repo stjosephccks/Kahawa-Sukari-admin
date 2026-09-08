@@ -153,7 +153,7 @@ export default function LeaveApprovalsPage() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="w-full mx-auto px-4 py-6">
                 <div className="mb-6">
                     <div className="flex justify-between items-center mb-4">
                         <div>
@@ -243,7 +243,7 @@ export default function LeaveApprovalsPage() {
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {displayRequests.map((absence) => (
                                         <tr key={absence._id} className="hover:bg-gray-50">
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <div className="text-sm font-medium text-gray-900">
                                                     {absence.userName}
                                                 </div>
@@ -256,7 +256,7 @@ export default function LeaveApprovalsPage() {
                                                     </div>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <span 
                                                     className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full text-white"
                                                     style={{backgroundColor: getTypeColor(absence.absenceType)}}
@@ -264,21 +264,21 @@ export default function LeaveApprovalsPage() {
                                                     {absence.customTypeName || absenceTypes.find(t => t.value === absence.absenceType)?.label}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {new Date(absence.startDate).toLocaleDateString()}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {new Date(absence.endDate).toLocaleDateString()}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm font-semibold text-gray-900">
                                                 {absence.totalDays}
                                             </td>
-                                            <td className="px-6 py-4 text-sm text-gray-500 max-w-xs">
+                                            <td className="px-3.5 py-3 text-sm text-gray-500 max-w-xs">
                                                 <div className="truncate" title={absence.reason}>
                                                     {absence.reason || '-'}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(absence.status)}`}>
                                                     {absence.status}
                                                 </span>
@@ -286,7 +286,7 @@ export default function LeaveApprovalsPage() {
                                                     <p className="text-xs text-red-600 mt-1">{absence.rejectionReason}</p>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                                                 <div className="flex gap-2">
                                                     {absence.status === 'pending' && (
                                                         <>

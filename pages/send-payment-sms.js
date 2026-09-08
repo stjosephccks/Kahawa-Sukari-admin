@@ -80,7 +80,7 @@ export default function SendPaymentSMS() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
                 <h1 className="text-2xl font-bold text-gray-900 mb-6">Send Payment SMS</h1>
 
                 <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">

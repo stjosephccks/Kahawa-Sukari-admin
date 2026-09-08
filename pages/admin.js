@@ -137,7 +137,7 @@ export default function AdminPage() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="w-full mx-auto px-4 py-6">
                 <div className="mb-6">
                     <div className="flex justify-between items-center mb-4">
                         <h1 className="text-3xl font-bold text-gray-800">Users & Employees</h1>
@@ -225,32 +225,32 @@ export default function AdminPage() {
                             <tbody className="bg-white divide-y divide-gray-200">
                                 {users.map((user) => (
                                     <tr key={user._id} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                                             {user.name}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {user.email}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
+                                        <td className="px-3.5 py-3 whitespace-nowrap">
                                             <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getRoleBadge(user.role)}`}>
                                                 {user.role.replace('_', ' ')}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {user.employeeNumber || '-'}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {user.department || '-'}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
+                                        <td className="px-3.5 py-3 whitespace-nowrap">
                                             <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(user.status)}`}>
                                                 {user.status?.replace('_', ' ') || 'active'}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-semibold">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900 font-semibold">
                                             {user.totalAbsenceDays || 0}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                                             {role === 'super_admin' && (
                                                 <>
                                                     <button
@@ -274,7 +274,7 @@ export default function AdminPage() {
                         </table>
                     </div>
 
-                    <div className="bg-gray-50 px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+                    <div className="bg-gray-50 px-3 py-2 flex items-center justify-between border-t border-gray-200 sm:px-6">
                         <div className="flex-1 flex justify-between sm:hidden">
                             <button
                                 onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
@@ -323,8 +323,8 @@ export default function AdminPage() {
 
             {showForm && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-                        <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 rounded-t-xl">
+                    <div className="bg-white rounded-xl shadow-2xl w-full w-full max-h-[90vh] overflow-y-auto">
+                        <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3.5 py-3 rounded-t-xl">
                             <h2 className="text-2xl font-bold">
                                 {editingUser ? 'Edit User' : 'Add New User'}
                             </h2>

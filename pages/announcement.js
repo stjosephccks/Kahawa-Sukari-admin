@@ -46,7 +46,7 @@ export default function Announcements() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-bold text-gray-900">Notices</h1>
                     <Link
@@ -70,15 +70,15 @@ export default function Announcements() {
                         <tbody className="divide-y divide-gray-200 bg-white">
                             {announcements.map(announcement => (
                                 <tr key={announcement._id} className="hover:bg-gray-50 transition">
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                                    <td className="px-3.5 py-3 text-sm font-medium text-gray-900">
                                         {announcement.title}
                                     </td>
-                                    <td className="px-6 py-4 text-sm text-gray-700 max-w-md">
+                                    <td className="px-3.5 py-3 text-sm text-gray-700 max-w-md">
                                         <div className="line-clamp-2">
                                             {announcement.description}
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-3.5 py-3">
                                         <span
                                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                                 announcement.published
@@ -89,7 +89,7 @@ export default function Announcements() {
                                             {announcement.published ? 'Published' : 'Draft'}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 flex items-center gap-3">
+                                    <td className="px-3.5 py-3 flex items-center gap-3">
                                         <Link
                                             href={`/announcements/edit/${announcement._id}`}
                                             className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-800 transition"

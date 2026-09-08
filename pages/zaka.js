@@ -9,6 +9,7 @@ export default function ZakaPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [zakas, setZakas] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -96,6 +97,21 @@ export default function ZakaPage() {
     }
   };
 
+  
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedIds(zakas.map(z => z._id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelect = (id) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    );
+  };
+
   const handleEdit = (zaka) => {
     setEditingZaka(zaka);
     setFormData({
@@ -106,6 +122,20 @@ export default function ZakaPage() {
       group:zaka.group
     });
     setShowForm(true);
+  };
+
+  
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} member(s)?`)) return;
+    
+    try {
+      await axios.delete(`/api/zaka?ids=${selectedIds.join(',')}`);
+      setSelectedIds([]);
+      fetchZakas();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to delete members');
+    }
   };
 
   const handleDelete = async (id) => {
@@ -190,7 +220,7 @@ export default function ZakaPage() {
         </div>
 
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+          <div className="bg-red-100 border border-red-400 text-red-700 px-3 py-2 rounded mb-4">
             {error}
           </div>
         )}
@@ -397,36 +427,36 @@ export default function ZakaPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-4 text-center">
+                  <td colSpan="6" className="px-3.5 py-3 text-center">
                     Loading...
                   </td>
                 </tr>
               ) : zakas.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="6" className="px-3.5 py-3 text-center text-gray-500">
                     No zaka records found
                   </td>
                 </tr>
               ) : (
                 zakas.map((zaka) => (
                   <tr key={zaka._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                       {zaka.zakaNumber}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                       {zaka.fullName}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                       {zaka.mobileNumber}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                       {zaka.mobileNumber2}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                       {zaka.group}
                     </td>
                     
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                       <button
                         onClick={() => handleRecordPayment(zaka)}
                         className="text-green-600 hover:text-green-900 mr-3"

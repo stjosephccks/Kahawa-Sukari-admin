@@ -54,7 +54,7 @@ export default function SmsLogs() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
                 <h1 className="text-2xl font-bold text-gray-900 mb-6">SMS Logs</h1>
 
                 <div className="mb-4 flex gap-4 flex-wrap">
@@ -109,29 +109,29 @@ export default function SmsLogs() {
                         <tbody>
                             {logs.map(log => (
                                 <tr key={log._id} className="hover:bg-gray-50">
-                                    <td className="px-6 py-4 text-sm">
+                                    <td className="px-3.5 py-3 text-sm">
                                         {new Date(log.createdAt).toLocaleString()}
                                     </td>
-                                    <td className="px-6 py-4 text-sm">{log.recipient}</td>
-                                    <td className="px-6 py-4 text-sm">{log.recipientName}</td>
-                                    <td className="px-6 py-4 text-sm">{log.zakaNumber}</td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-3.5 py-3 text-sm">{log.recipient}</td>
+                                    <td className="px-3.5 py-3 text-sm">{log.recipientName}</td>
+                                    <td className="px-3.5 py-3 text-sm">{log.zakaNumber}</td>
+                                    <td className="px-3.5 py-3">
                                         <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-sm">
                                             {log.templateType}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-3.5 py-3">
                                         <span className={`px-2 py-1 rounded-md text-sm ${getStatusBadge(log.status)}`}>
                                             {log.status}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-sm max-w-xs truncate" title={log.message}>
+                                    <td className="px-3.5 py-3 text-sm max-w-xs truncate" title={log.message}>
                                         {log.message}
                                     </td>
-                                    <td className="px-6 py-4 text-sm max-w-xs truncate text-red-600" title={log.error}>
+                                    <td className="px-3.5 py-3 text-sm max-w-xs truncate text-red-600" title={log.error}>
                                         {log.error || '-'}
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-3.5 py-3">
                                         {canDelete && (
                                             <button
                                                 onClick={() => handleDelete(log._id)}

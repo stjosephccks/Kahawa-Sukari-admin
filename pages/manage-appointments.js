@@ -202,20 +202,20 @@ export default function ManageAppointmentsPage() {
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {appointments.map((appointment) => (
                                         <tr key={appointment._id} className="hover:bg-gray-50">
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <div className="text-sm font-medium text-gray-900">{appointment.employeeName}</div>
                                                 <div className="text-sm text-gray-500">{appointment.employeeEmail}</div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {new Date(appointment.date).toLocaleDateString()}
                                             </td>
-                                            <td className="px-6 py-4 text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 text-sm text-gray-900">
                                                 {appointment.timeSlots.filter(slot => slot.appointment).length} scheduled
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                                 {appointment.createdByName}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                                                 <div className="flex gap-2">
                                                     <button
                                                         onClick={() => handleEdit(appointment)}
@@ -249,8 +249,8 @@ export default function ManageAppointmentsPage() {
 
                 {showForm && (
                     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-                        <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
-                            <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
+                        <div className="bg-white rounded-xl shadow-2xl w-full w-full max-h-[90vh] overflow-y-auto">
+                            <div className="sticky top-0 bg-white border-b px-3.5 py-3 flex justify-between items-center">
                                 <h2 className="text-2xl font-bold text-gray-800">
                                     {editingAppointment ? 'Edit Appointment Calendar' : 'Create Appointment Calendar'}
                                 </h2>
@@ -358,7 +358,7 @@ export default function ManageAppointmentsPage() {
                                     <button
                                         type="submit"
                                         disabled={saving}
-                                        className="flex-1 bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                                        className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                                     >
                                         {saving ? (
                                             <>
@@ -378,7 +378,7 @@ export default function ManageAppointmentsPage() {
                                         type="button"
                                         onClick={() => setShowForm(false)}
                                         disabled={saving}
-                                        className="flex-1 bg-gray-200 text-gray-700 px-4 py-3 rounded-lg hover:bg-gray-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        className="flex-1 bg-gray-200 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     >
                                         Cancel
                                     </button>

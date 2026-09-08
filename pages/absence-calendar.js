@@ -234,7 +234,7 @@ export default function AbsenceCalendarPage() {
                         <table className="min-w-full border-collapse">
                             <thead>
                                 <tr className="bg-gray-100">
-                                    <th className="sticky left-0 z-20 bg-gray-100 border border-gray-300 px-4 py-3 text-left text-sm font-semibold text-gray-700 min-w-[180px]">
+                                    <th className="sticky left-0 z-20 bg-gray-100 border border-gray-300 px-3 py-2 text-left text-sm font-semibold text-gray-700 min-w-[180px]">
                                         Employee name
                                     </th>
                                     {daysInMonth.map(day => {
@@ -258,7 +258,7 @@ export default function AbsenceCalendarPage() {
                                             </th>
                                         );
                                     })}
-                                    <th className="sticky right-0 z-20 bg-gray-100 border border-gray-300 px-4 py-3 text-center text-sm font-semibold text-gray-700 min-w-[100px]">
+                                    <th className="sticky right-0 z-20 bg-gray-100 border border-gray-300 px-3 py-2 text-center text-sm font-semibold text-gray-700 min-w-[100px]">
                                         {format(currentDate, 'MMM')} Total
                                     </th>
                                 </tr>
@@ -266,7 +266,7 @@ export default function AbsenceCalendarPage() {
                             <tbody>
                                 {users.map((user, userIndex) => (
                                     <tr key={user._id} className={userIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                                        <td className="sticky left-0 z-10 border border-gray-300 px-4 py-3 text-sm font-medium text-gray-900 bg-inherit">
+                                        <td className="sticky left-0 z-10 border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 bg-inherit">
                                             <div className="flex flex-col">
                                                 <span>{user.name}</span>
                                                 <span className="text-xs text-gray-500">{user.email}</span>
@@ -304,7 +304,7 @@ export default function AbsenceCalendarPage() {
                                                 </td>
                                             );
                                         })}
-                                        <td className="sticky right-0 z-10 border border-gray-300 px-4 py-3 text-center text-lg font-bold text-gray-900 bg-inherit">
+                                        <td className="sticky right-0 z-10 border border-gray-300 px-3 py-2 text-center text-lg font-bold text-gray-900 bg-inherit">
                                             {getUserMonthlyTotal(user._id)}
                                         </td>
                                     </tr>
@@ -315,7 +315,7 @@ export default function AbsenceCalendarPage() {
                 </div>
 
                 <div className="mt-6 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
-                    <div className="bg-gray-50 border-b border-gray-200 px-4 py-3">
+                    <div className="bg-gray-50 border-b border-gray-200 px-3 py-2">
                         <h3 className="text-sm font-bold text-gray-700 flex items-center gap-2">
                             <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                             Annual Absence Summary ({currentDate.getFullYear()})
@@ -371,7 +371,7 @@ export default function AbsenceCalendarPage() {
             {showForm && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full">
-                        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 rounded-t-xl">
+                        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3.5 py-3 rounded-t-xl">
                             <h2 className="text-xl font-bold">
                                 Record Absence for {selectedUser?.name}
                             </h2>

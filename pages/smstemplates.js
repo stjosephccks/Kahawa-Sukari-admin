@@ -103,7 +103,7 @@ export default function SmsTemplates() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-bold text-gray-900">SMS Templates</h1>
                     {canPublish && (
@@ -131,7 +131,7 @@ export default function SmsTemplates() {
 
                 {showForm && (
                     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                        <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+                        <div className="bg-white rounded-lg p-6 w-full w-full mx-4 max-h-screen overflow-y-auto">
                             <h2 className="text-xl font-bold mb-4">
                                 {editingTemplate ? 'Edit Template' : 'New Template'}
                             </h2>
@@ -219,14 +219,14 @@ export default function SmsTemplates() {
                         <tbody>
                             {templates.map(template => (
                                 <tr key={template._id} className="hover:bg-gray-50">
-                                    <td className="px-6 py-4">{template.name}</td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-3.5 py-3">{template.name}</td>
+                                    <td className="px-3.5 py-3">
                                         <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-sm">
                                             {template.type}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 max-w-md truncate">{template.template}</td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-3.5 py-3 max-w-md truncate">{template.template}</td>
+                                    <td className="px-3.5 py-3">
                                         <span className={`px-2 py-1 rounded-md text-sm ${
                                             template.isActive 
                                                 ? 'bg-green-100 text-green-800' 
@@ -235,7 +235,7 @@ export default function SmsTemplates() {
                                             {template.isActive ? 'Active' : 'Inactive'}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 flex gap-2">
+                                    <td className="px-3.5 py-3 flex gap-2">
                                         {canPublish && (
                                             <button
                                                 onClick={() => toggleActive(template._id, template.isActive)}

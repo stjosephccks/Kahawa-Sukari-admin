@@ -9,6 +9,7 @@ export default function ZakaPaymentsPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [payments, setPayments] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [zakas, setZakas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -142,6 +143,21 @@ export default function ZakaPaymentsPage() {
     }
   };
 
+  
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedIds(payments.map(p => p._id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelect = (id) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    );
+  };
+
   const handleEdit = (payment) => {
     setEditingPayment(payment);
     setFormData({
@@ -153,6 +169,20 @@ export default function ZakaPaymentsPage() {
     const member = getZakaMember(payment.zakaNumber);
     setZakaSearchTerm(member ? `${member.zakaNumber} - ${member.fullName}` : payment.zakaNumber);
     setShowForm(true);
+  };
+
+  
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} payment(s)?`)) return;
+    
+    try {
+      await axios.delete(`/api/zakapayments?ids=${selectedIds.join(',')}`);
+      setSelectedIds([]);
+      fetchPayments();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to delete payments');
+    }
   };
 
   const handleDelete = async (id) => {
@@ -204,8 +234,15 @@ export default function ZakaPaymentsPage() {
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-800">Zaka Payments Management</h1>
-          <button
-            onClick={() => setShowForm(true)}
+          {selectedIds.length > 0 && (
+            <button
+              onClick={handleBulkDelete}
+              className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg mr-2"
+            >
+              Bulk Delete ({selectedIds.length})
+            </button>
+          )}
+          <button onClick={() => setShowForm(true)}
             className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg"
           >
             Record Payment
@@ -213,7 +250,7 @@ export default function ZakaPaymentsPage() {
         </div>
 
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+          <div className="bg-red-100 border border-red-400 text-red-700 px-3 py-2 rounded mb-4">
             {error}
           </div>
         )}
@@ -414,35 +451,44 @@ export default function ZakaPaymentsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-4 text-center">
+                  <td colSpan="7" className="px-3.5 py-3 text-center">
                     Loading...
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="7" className="px-3.5 py-3 text-center text-gray-500">
                     No payment records found
                   </td>
                 </tr>
               ) : (
                 payments.map((payment) => (
                   <tr key={payment._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm">
+                      <input 
+                        type="checkbox"
+                        checked={selectedIds.includes(payment._id)}
+                        onChange={() => handleSelect(payment._id)}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      />
+                    </td>
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                       {payment.zakaNumber}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                       {payment.zakaMember?.fullName || 'Unknown'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                       {payment.month}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                       {payment.year}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                       {new Date(payment.paymentDate).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                       <button
                         onClick={() => handleEdit(payment)}
                         className="text-blue-600 hover:text-blue-900 mr-3"

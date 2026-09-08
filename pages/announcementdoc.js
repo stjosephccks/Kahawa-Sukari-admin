@@ -157,7 +157,7 @@ export default function AnnouncementDoc() {
   return (
     <Layout>
       <div className="min-h-screen bg-gray-50 p-4">
-        <div className="max-w-7xl mx-auto">
+        <div className="w-full mx-auto">
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6 p-6">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Church Document Management</h1>
             <p className="text-gray-600">Upload, parse, and manage church announcements and schedules</p>
@@ -167,7 +167,7 @@ export default function AnnouncementDoc() {
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             {success && (
-              <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6 flex items-center justify-between">
+              <div className="bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg mb-6 flex items-center justify-between">
                 <span>{success}</span>
                 <button onClick={() => setSuccess(null)} className="text-green-700 hover:text-green-900">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -177,7 +177,7 @@ export default function AnnouncementDoc() {
               </div>
             )}
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 flex items-center justify-between">
+              <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg mb-6 flex items-center justify-between">
                 <span>{error}</span>
                 <button onClick={() => setError(null)} className="text-red-700 hover:text-red-900">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -188,7 +188,7 @@ export default function AnnouncementDoc() {
             )}
 
             {loading && (
-              <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg mb-6">
+              <div className="bg-blue-50 border border-blue-200 text-blue-700 px-3 py-2 rounded-lg mb-6">
                 Processing... Please wait
               </div>
             )}

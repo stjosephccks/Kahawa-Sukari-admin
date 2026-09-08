@@ -158,7 +158,7 @@ export default function MyAppointmentsPage() {
 
                         {selectedAppointment && (
                             <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                                <div className="bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-4">
+                                <div className="bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-3">
                                     <div className="flex justify-between items-center">
                                         <div>
                                             <h2 className="text-2xl font-bold text-white">DAILY APPOINTMENT CALENDAR</h2>
@@ -175,25 +175,25 @@ export default function MyAppointmentsPage() {
                                         <table className="min-w-full border border-gray-300">
                                             <thead className="bg-gray-800 text-white">
                                                 <tr>
-                                                    <th className="px-4 py-3 text-left text-sm font-bold uppercase">Time</th>
-                                                    <th className="px-4 py-3 text-left text-sm font-bold uppercase">Appointment</th>
-                                                    <th className="px-4 py-3 text-left text-sm font-bold uppercase">Phone Number</th>
-                                                    <th className="px-4 py-3 text-left text-sm font-bold uppercase">Notes</th>
+                                                    <th className="px-3 py-2 text-left text-sm font-bold uppercase">Time</th>
+                                                    <th className="px-3 py-2 text-left text-sm font-bold uppercase">Appointment</th>
+                                                    <th className="px-3 py-2 text-left text-sm font-bold uppercase">Phone Number</th>
+                                                    <th className="px-3 py-2 text-left text-sm font-bold uppercase">Notes</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-gray-200">
                                                 {selectedAppointment.timeSlots.map((slot, index) => (
                                                     <tr key={index} className={slot.appointment ? 'bg-orange-50' : 'hover:bg-gray-50'}>
-                                                        <td className="px-4 py-3 text-sm font-medium text-gray-900 whitespace-nowrap bg-gray-50">
+                                                        <td className="px-3 py-2 text-sm font-medium text-gray-900 whitespace-nowrap bg-gray-50">
                                                             {slot.time}
                                                         </td>
-                                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                                        <td className="px-3 py-2 text-sm text-gray-700">
                                                             {slot.appointment || '-'}
                                                         </td>
-                                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                                        <td className="px-3 py-2 text-sm text-gray-700">
                                                             {slot.phoneNumber || '-'}
                                                         </td>
-                                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                                        <td className="px-3 py-2 text-sm text-gray-700">
                                                             {slot.notes || '-'}
                                                         </td>
                                                     </tr>

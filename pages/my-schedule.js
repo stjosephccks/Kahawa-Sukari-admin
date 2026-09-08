@@ -190,31 +190,31 @@ export default function MySchedulePage() {
                                     <table className="min-w-full">
                                         <thead>
                                             <tr className="bg-orange-200">
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     TIME
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     MON
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     TUE
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     WED
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     THU
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     FRI
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     SAT
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900 border-r border-gray-300">
                                                     SUN
                                                 </th>
-                                                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">
+                                                <th className="px-3 py-2 text-left text-sm font-bold text-gray-900">
                                                     IMPORTANT TASKS
                                                 </th>
                                             </tr>
@@ -249,7 +249,7 @@ export default function MySchedulePage() {
                                                     {index === 0 && (
                                                         <td 
                                                             rowSpan={selectedSchedule.timeSlots.length} 
-                                                            className="px-4 py-3 text-sm text-gray-700 align-top bg-orange-50"
+                                                            className="px-3 py-2 text-sm text-gray-700 align-top bg-orange-50"
                                                         >
                                                             <div className="whitespace-pre-wrap">
                                                                 {selectedSchedule.importantTasks || 'No important tasks listed'}
@@ -262,7 +262,7 @@ export default function MySchedulePage() {
                                     </table>
                                 </div>
 
-                                <div className="bg-gray-50 px-6 py-4 text-sm text-gray-600">
+                                <div className="bg-gray-50 px-3.5 py-3 text-sm text-gray-600">
                                     <p>
                                         <span className="font-semibold">Created by:</span> {selectedSchedule.createdByName} on{' '}
                                         {new Date(selectedSchedule.createdAt).toLocaleDateString()}

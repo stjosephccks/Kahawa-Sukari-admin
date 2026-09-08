@@ -235,23 +235,23 @@ export default function ManageSchedulesPage() {
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {schedules.map((schedule) => (
                                         <tr key={schedule._id} className="hover:bg-gray-50">
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <div className="text-sm font-medium text-gray-900">{schedule.employeeName}</div>
                                                 <div className="text-sm text-gray-500">{schedule.employeeEmail}</div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {new Date(schedule.weekStartDate).toLocaleDateString()}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {schedule.startTime}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                                                 {schedule.timezone}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                                                 {schedule.createdByName}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <td className="px-3.5 py-3 whitespace-nowrap text-sm font-medium">
                                                 <div className="flex gap-2">
                                                     <button
                                                         onClick={() => handleEdit(schedule)}
@@ -286,8 +286,8 @@ export default function ManageSchedulesPage() {
 
             {showForm && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] flex flex-col">
-                        <div className="bg-blue-600 text-white px-6 py-4 rounded-t-xl flex-shrink-0">
+                    <div className="bg-white rounded-xl shadow-2xl w-full w-full max-h-[90vh] flex flex-col">
+                        <div className="bg-blue-600 text-white px-3.5 py-3 rounded-t-xl flex-shrink-0">
                             <h2 className="text-xl font-bold">
                                 {editingSchedule ? 'Edit Schedule' : 'Create New Schedule'}
                             </h2>
@@ -419,12 +419,12 @@ export default function ManageSchedulesPage() {
                             </div>
                         </form>
 
-                        <div className="border-t bg-gray-50 px-6 py-4 rounded-b-xl flex-shrink-0">
+                        <div className="border-t bg-gray-50 px-3.5 py-3 rounded-b-xl flex-shrink-0">
                             <div className="flex gap-3">
                                 <button
                                     onClick={handleSubmit}
                                     disabled={saving}
-                                    className="flex-1 bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                                    className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                                 >
                                     {saving ? (
                                         <>
@@ -444,7 +444,7 @@ export default function ManageSchedulesPage() {
                                     type="button"
                                     onClick={() => setShowForm(false)}
                                     disabled={saving}
-                                    className="flex-1 bg-gray-200 text-gray-700 px-4 py-3 rounded-lg hover:bg-gray-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="flex-1 bg-gray-200 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                     Cancel
                                 </button>

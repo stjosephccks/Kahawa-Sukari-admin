@@ -150,7 +150,7 @@ export default function CalendarPage() {
 
     return (
         <Layout>
-            <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="w-full mx-auto px-4 py-6">
                 <div className="mb-6">
                     <div className="flex justify-between items-center mb-4">
                         <h1 className="text-3xl font-bold text-gray-800">Parish Calendar</h1>

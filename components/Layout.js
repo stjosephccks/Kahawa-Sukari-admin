@@ -136,7 +136,7 @@ export default function Layout({ children }) {
       </div>
       <div className="flex">
         <Nav show={showNav} />
-        <div className="flex-grow p-4">{children}</div>
+        <div className="flex-grow p-4 min-w-0 overflow-x-auto">{children}</div>
       </div>
     </div>
   );
