@@ -37,9 +37,11 @@ export default function UnmatchedMpesa() {
     function handleProcess(payment) {
         setProcessingPayment(payment);
         setFormData({
-            assignedZakaNumber: payment.billRefNumber || '',
-            assignedMonth: new Date().toLocaleString('default', { month: 'long' }),
-            assignedYear: new Date().getFullYear()
+            assignedZakaNumber: payment.parsedZakaNumber || payment.billRefNumber || '',
+            assignedMonth: (payment.parsedMonths && payment.parsedMonths.length > 0)
+                ? payment.parsedMonths.join(', ')
+                : (payment.parsedMonth || new Date().toLocaleString('default', { month: 'long' })),
+            assignedYear: payment.parsedYear || new Date().getFullYear()
         });
         setShowProcessModal(true);
     }
