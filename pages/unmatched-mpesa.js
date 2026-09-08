@@ -17,7 +17,10 @@ export default function UnmatchedMpesa() {
         assignedYear: new Date().getFullYear()
     });
 
+    const [selectedIds, setSelectedIds] = useState([]);
+
     useEffect(() => {
+        setSelectedIds([]);
         loadPayments();
     }, [pagination.page, processedFilter]);
 
@@ -32,6 +35,35 @@ export default function UnmatchedMpesa() {
             setPayments(response.data.payments);
             setPagination(response.data.pagination);
         });
+    }
+
+    function toggleSelectAll() {
+        if (selectedIds.length === payments.length && payments.length > 0) {
+            setSelectedIds([]);
+        } else {
+            setSelectedIds(payments.map(p => p._id));
+        }
+    }
+
+    function toggleSelectRow(id) {
+        if (selectedIds.includes(id)) {
+            setSelectedIds(selectedIds.filter(i => i !== id));
+        } else {
+            setSelectedIds([...selectedIds, id]);
+        }
+    }
+
+    async function handleBulkDelete() {
+        if (selectedIds.length === 0) return;
+        if (!confirm(`Are you sure you want to delete ${selectedIds.length} selected unmatched payment(s)?`)) return;
+        try {
+            await axios.delete('/api/unmatched-mpesa?ids=' + selectedIds.join(','));
+            setSelectedIds([]);
+            loadPayments();
+        } catch (error) {
+            console.error('Error deleting payments:', error);
+            alert('Failed to delete selected payments');
+        }
     }
 
     function handleProcess(payment) {
@@ -88,9 +120,22 @@ export default function UnmatchedMpesa() {
     return (
         <Layout>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                <h1 className="text-2xl font-bold text-gray-900 mb-6">Unmatched M-Pesa Payments</h1>
+                <div className="flex justify-between items-center mb-6">
+                    <h1 className="text-2xl font-bold text-gray-900">Unmatched M-Pesa Payments</h1>
+                    {selectedIds.length > 0 && canDelete && (
+                        <button
+                            onClick={handleBulkDelete}
+                            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md font-medium shadow-sm transition-colors flex items-center gap-2"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            Delete Selected ({selectedIds.length})
+                        </button>
+                    )}
+                </div>
 
-                <div className="mb-4 flex gap-4 flex-wrap">
+                <div className="mb-4 flex gap-4 flex-wrap items-center">
                     <select
                         value={processedFilter}
                         onChange={(e) => { setProcessedFilter(e.target.value); setPagination({...pagination, page: 1}); }}
@@ -106,6 +151,14 @@ export default function UnmatchedMpesa() {
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                             <tr>
+                                <th className="px-4 py-3 text-left">
+                                    <input
+                                        type="checkbox"
+                                        checked={payments.length > 0 && selectedIds.length === payments.length}
+                                        onChange={toggleSelectAll}
+                                        className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer"
+                                    />
+                                </th>
                                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-900">Date</th>
                                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-900">Trans ID</th>
                                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-900">Amount</th>
@@ -119,7 +172,15 @@ export default function UnmatchedMpesa() {
                         </thead>
                         <tbody>
                             {payments.map(payment => (
-                                <tr key={payment._id} className="hover:bg-gray-50">
+                                <tr key={payment._id} className={`hover:bg-gray-50 ${selectedIds.includes(payment._id) ? 'bg-indigo-50' : ''}`}>
+                                    <td className="px-4 py-4">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedIds.includes(payment._id)}
+                                            onChange={() => toggleSelectRow(payment._id)}
+                                            className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer"
+                                        />
+                                    </td>
                                     <td className="px-6 py-4 text-sm">
                                         {new Date(payment.createdAt).toLocaleString()}
                                     </td>
