@@ -43,11 +43,11 @@ export default async function handle(req, res) {
 
     if (method === "POST") {
 
-      const { _id, assignedZakaNumber, assignedMonth, assignedYear } = req.body;
+      const { _id, assignedZakaNumber, assignedMonth, assignedMonths, assignedYear } = req.body;
 
-      if (!_id || !assignedZakaNumber || !assignedMonth || !assignedYear) {
+      if (!_id || !assignedZakaNumber || (!assignedMonth && (!assignedMonths || assignedMonths.length === 0)) || !assignedYear) {
         return res.status(400).json({
-          error: "Required fields: _id, assignedZakaNumber, assignedMonth, assignedYear"
+          error: "Required fields: _id, assignedZakaNumber, assignedMonth (or assignedMonths), assignedYear"
         });
       }
 
@@ -69,42 +69,70 @@ export default async function handle(req, res) {
         return res.status(404).json({ error: "Zaka member not found" });
       }
 
-      // Create the payment record
+      // Normalize target months into an array
+      let monthsList = [];
+      if (Array.isArray(assignedMonths) && assignedMonths.length > 0) {
+        monthsList = assignedMonths;
+      } else if (typeof assignedMonth === 'string' && assignedMonth.includes(',')) {
+        monthsList = assignedMonth.split(',').map(m => m.trim()).filter(Boolean);
+      } else if (assignedMonth) {
+        monthsList = [assignedMonth];
+      }
+
+      const totalAmount = unmatchedPayment.transAmount;
+      const amountPerMonth = Math.round((totalAmount / monthsList.length) * 100) / 100;
       const transactionDate = new Date();
-      const payment = await ZakaPayment.create({
-        zakaNumber: zakaMember.zakaNumber,
-        zakaMember: zakaMember._id,
-        month: assignedMonth,
-        year: parseInt(assignedYear),
-        amount: unmatchedPayment.transAmount,
-        paymentMethod: 'mpesa',
-        paymentDate: transactionDate,
-        mpesaReceipt: unmatchedPayment.transID,
-        mpesaPhoneNumber: unmatchedPayment.msisdn,
-        mpesaTransactionDate: transactionDate,
-        mpesaPaybillNumber: unmatchedPayment.businessShortCode,
-        recordedBy: 'Manual Processing',
-        notes: `Manually processed from unmatched M-Pesa payment. Original ref: ${unmatchedPayment.billRefNumber}`
-      });
+      const createdPayments = [];
+
+      for (let idx = 0; idx < monthsList.length; idx++) {
+        const m = monthsList[idx];
+        const receiptForDoc = monthsList.length > 1
+          ? `${unmatchedPayment.transID}-${m.substring(0, 3)}`
+          : unmatchedPayment.transID;
+
+        const paymentDoc = await ZakaPayment.create({
+          zakaNumber: zakaMember.zakaNumber,
+          zakaMember: zakaMember._id,
+          month: m,
+          year: parseInt(assignedYear),
+          amount: amountPerMonth,
+          paymentMethod: 'mpesa',
+          paymentDate: transactionDate,
+          mpesaReceipt: receiptForDoc,
+          mpesaPhoneNumber: unmatchedPayment.msisdn,
+          mpesaTransactionDate: transactionDate,
+          mpesaPaybillNumber: unmatchedPayment.businessShortCode,
+          recordedBy: req.session?.user?.name || 'Admin (Manual)',
+          notes: `Manually processed from unmatched M-Pesa payment (${m} ${assignedYear}). Original ref: ${unmatchedPayment.billRefNumber}`
+        });
+
+        createdPayments.push(paymentDoc);
+      }
+
+      // Format months string for single consolidated SMS
+      const formatMonthsForSms = (monthsArr) => {
+        if (monthsArr.length === 1) return monthsArr[0];
+        if (monthsArr.length === 2) return `${monthsArr[0]} & ${monthsArr[1]}`;
+        return `${monthsArr.slice(0, -1).join(', ')} & ${monthsArr[monthsArr.length - 1]}`;
+      };
+      const smsMonthStr = formatMonthsForSms(monthsList);
 
       // Mark as processed
       unmatchedPayment.manuallyProcessed = true;
       unmatchedPayment.processedBy = req.session?.user?.name || 'Admin';
       unmatchedPayment.processedAt = new Date();
       unmatchedPayment.assignedZakaNumber = assignedZakaNumber;
-      unmatchedPayment.assignedMonth = assignedMonth;
+      unmatchedPayment.assignedMonth = smsMonthStr;
       unmatchedPayment.assignedYear = parseInt(assignedYear);
       await unmatchedPayment.save();
 
-      // Send SMS confirmation
+      // Send single consolidated SMS confirmation
       try {
-        // Use relative path — @/ alias does not work with CommonJS require()
-        const mpesaService = require('../../lib/mpesaService');
-        // Pass msisdn as the mpesaPhone so it uses the number that actually transacted
+        const primaryPayment = createdPayments[0];
         await mpesaService.sendPaymentConfirmation(
           zakaMember,
-          payment,
-          assignedMonth,
+          primaryPayment,
+          smsMonthStr,
           parseInt(assignedYear),
           unmatchedPayment.msisdn  // the M-Pesa sender's phone
         );

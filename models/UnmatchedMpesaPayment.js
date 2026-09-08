@@ -74,6 +74,10 @@ const UnmatchedMpesaPaymentSchema = new Schema({
     type: String,
     trim: true
   },
+  parsedMonths: [{
+    type: String,
+    trim: true
+  }],
   parsedYear: {
     type: Number
   },
