@@ -57,8 +57,14 @@ export default async function handle(req, res) {
         return res.status(404).json({ error: "Unmatched payment not found" });
       }
 
-      // Find the zaka member
-      const zakaMember = await Zaka.findOne({ zakaNumber: assignedZakaNumber });
+      if (unmatchedPayment.manuallyProcessed) {
+        return res.status(400).json({ error: "Payment has already been manually processed" });
+      }
+
+      // Find the zaka member using variants (e.g. "0435" -> ["0435", "435"])
+      const mpesaService = require('../../lib/mpesaService');
+      const zakaVariants = mpesaService.getZakaVariants(assignedZakaNumber);
+      const zakaMember = await Zaka.findOne({ zakaNumber: { $in: zakaVariants } });
       if (!zakaMember) {
         return res.status(404).json({ error: "Zaka member not found" });
       }
