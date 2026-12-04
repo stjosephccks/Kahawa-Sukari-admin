@@ -3,6 +3,7 @@ import { UnmatchedMpesaPayment } from '@/models/UnmatchedMpesaPayment';
 import { Zaka } from '@/models/Zaka';
 import { ZakaPayment } from '@/models/ZakaPayment';
 import { requireAdmin } from '@/lib/auth';
+import { MpesaCallbackLog } from '@/models/MpesaCallbackLog';
 
 // Escape user input so it is matched literally inside a regex
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -24,8 +25,10 @@ export default async function handle(req, res) {
       const ref = (req.query.ref || '').trim();
       const search = (req.query.search || '').trim();
       const paybillSource = req.query.paybillSource || '';
+      const showArchived = req.query.archived === 'true';
 
-      let query = {};
+      // Archived records are hidden unless explicitly requested
+      let query = showArchived ? { archived: true } : { archived: { $ne: true } };
       if (manuallyProcessed !== '') {
         query.manuallyProcessed = manuallyProcessed === 'true';
       }
@@ -56,8 +59,13 @@ export default async function handle(req, res) {
         .skip((page - 1) * limit)
         .limit(limit);
 
+      // Safaricom confirmations that failed or got stuck mid-processing
+      const mpesaService = require('../../lib/mpesaService');
+      const callbackIssues = await MpesaCallbackLog.countDocuments(mpesaService.stuckCallbackQuery());
+
       return res.json({
         payments,
+        callbackIssues,
         pagination: {
           page,
           limit,
@@ -68,6 +76,27 @@ export default async function handle(req, res) {
     }
 
     if (method === "POST") {
+      const mpesaService = require('../../lib/mpesaService');
+      const adminName = req.session?.user?.name || user.name || user.email || 'Admin';
+
+      // Move stuck/failed Safaricom confirmations into this list
+      if (req.body?.action === 'recoverCallbacks') {
+        const summary = await mpesaService.recoverStuckCallbacks();
+        return res.json({ message: 'Recovery finished', ...summary });
+      }
+
+      // Restore archived records
+      if (req.body?.action === 'restore') {
+        const ids = Array.isArray(req.body.ids) ? req.body.ids.filter(Boolean) : [];
+        if (ids.length === 0) {
+          return res.status(400).json({ error: "No IDs provided to restore" });
+        }
+        const result = await UnmatchedMpesaPayment.updateMany(
+          { _id: { $in: ids }, archived: true },
+          { $set: { archived: false }, $unset: { archivedBy: 1, archivedAt: 1 } }
+        );
+        return res.json({ message: `${result.modifiedCount} payment(s) restored`, restoredCount: result.modifiedCount });
+      }
 
       const { _id, assignedZakaNumber, assignedMonth, assignedMonths, assignedYear } = req.body;
 
@@ -86,9 +115,11 @@ export default async function handle(req, res) {
       if (unmatchedPayment.manuallyProcessed) {
         return res.status(400).json({ error: "Payment has already been manually processed" });
       }
+      if (unmatchedPayment.archived) {
+        return res.status(400).json({ error: "Payment is archived. Restore it before processing." });
+      }
 
       // Find the zaka member using variants (e.g. "0435" -> ["0435", "435"])
-      const mpesaService = require('../../lib/mpesaService');
       const zakaVariants = mpesaService.getZakaVariants(assignedZakaNumber);
       const zakaMember = await Zaka.findOne({ zakaNumber: { $in: zakaVariants } });
       if (!zakaMember) {
@@ -105,11 +136,45 @@ export default async function handle(req, res) {
         monthsList = [assignedMonth];
       }
 
+      const validMonths = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+      monthsList = monthsList.map(m => {
+        const t = String(m).trim().toLowerCase();
+        return validMonths.find(v => v.toLowerCase() === t) || String(m).trim();
+      });
+      const badMonth = monthsList.find(m => !validMonths.includes(m));
+      if (badMonth) {
+        return res.status(400).json({ error: `"${badMonth}" is not a valid month. Use full names, e.g. August, September` });
+      }
+
+      // Never record the same M-Pesa transaction twice
+      const alreadyInZaka = await ZakaPayment.exists({
+        $or: [
+          { mpesaReceipt: unmatchedPayment.transID },
+          { mpesaReceipt: { $regex: `^${escapeRegex(unmatchedPayment.transID)}-` } }
+        ]
+      });
+      if (alreadyInZaka) {
+        return res.status(409).json({ error: "This M-Pesa transaction is already recorded in Zaka Payments" });
+      }
+
+      // Atomically claim the record: a double-click or a second admin gets
+      // "already processed" instead of creating duplicate payments
+      const claimed = await UnmatchedMpesaPayment.findOneAndUpdate(
+        { _id, manuallyProcessed: { $ne: true }, archived: { $ne: true } },
+        { $set: { manuallyProcessed: true, processedBy: adminName, processedAt: new Date() } },
+        { new: true }
+      );
+      if (!claimed) {
+        return res.status(409).json({ error: "Payment has already been processed (possibly by another click or admin)" });
+      }
+
       const totalAmount = unmatchedPayment.transAmount;
       const amountPerMonth = Math.round((totalAmount / monthsList.length) * 100) / 100;
       const transactionDate = new Date();
       const createdPayments = [];
 
+      try {
       for (let idx = 0; idx < monthsList.length; idx++) {
         const m = monthsList[idx];
         const receiptForDoc = monthsList.length > 1
@@ -128,11 +193,23 @@ export default async function handle(req, res) {
           mpesaPhoneNumber: unmatchedPayment.msisdn,
           mpesaTransactionDate: transactionDate,
           mpesaPaybillNumber: unmatchedPayment.businessShortCode,
-          recordedBy: req.session?.user?.name || 'Admin (Manual)',
+          recordedBy: adminName || 'Admin (Manual)',
           notes: `Manually processed from unmatched M-Pesa payment (${m} ${assignedYear}). Original ref: ${unmatchedPayment.billRefNumber}`
         });
 
         createdPayments.push(paymentDoc);
+      }
+      } catch (createError) {
+        // Undo partial saves and release the claim so it can be retried
+        if (createdPayments.length > 0) {
+          await ZakaPayment.deleteMany({ _id: { $in: createdPayments.map(p => p._id) } }).catch(err =>
+            console.error('Rollback of manual payment failed:', err));
+        }
+        await UnmatchedMpesaPayment.updateOne(
+          { _id },
+          { $set: { manuallyProcessed: false }, $unset: { processedBy: 1, processedAt: 1 } }
+        ).catch(err => console.error('Releasing unmatched claim failed:', err));
+        throw createError;
       }
 
       // Format months string for single consolidated SMS
@@ -143,14 +220,12 @@ export default async function handle(req, res) {
       };
       const smsMonthStr = formatMonthsForSms(monthsList);
 
-      // Mark as processed
-      unmatchedPayment.manuallyProcessed = true;
-      unmatchedPayment.processedBy = req.session?.user?.name || 'Admin';
-      unmatchedPayment.processedAt = new Date();
-      unmatchedPayment.assignedZakaNumber = assignedZakaNumber;
-      unmatchedPayment.assignedMonth = smsMonthStr;
-      unmatchedPayment.assignedYear = parseInt(assignedYear);
-      await unmatchedPayment.save();
+      // Record what it was assigned to (already marked processed by the claim)
+      const processedPayment = await UnmatchedMpesaPayment.findByIdAndUpdate(
+        _id,
+        { $set: { assignedZakaNumber, assignedMonth: smsMonthStr, assignedYear: parseInt(assignedYear) } },
+        { new: true }
+      );
 
       // Send single consolidated SMS confirmation
       try {
@@ -170,7 +245,7 @@ export default async function handle(req, res) {
       return res.json({
         message: "Payment processed successfully",
         payments: createdPayments,
-        unmatchedPayment
+        unmatchedPayment: processedPayment
       });
     }
 
@@ -196,8 +271,11 @@ export default async function handle(req, res) {
 
       // Look up the ZakaPayment that was created during manual processing
       const zakaPayment = await ZakaPayment.findOne({
-        mpesaReceipt: unmatchedPayment.transID
-      });
+        $or: [
+          { mpesaReceipt: unmatchedPayment.transID },
+          { mpesaReceipt: { $regex: `^${escapeRegex(unmatchedPayment.transID)}-` } }
+        ]
+      }).sort({ createdAt: 1 });
       if (!zakaPayment) {
         return res.status(404).json({ error: "ZakaPayment record not found for this transaction" });
       }
@@ -218,31 +296,31 @@ export default async function handle(req, res) {
       }
     }
     if (method === "DELETE") {
+      // Archive instead of delete: an unmatched record may be the only copy of
+      // a transaction in the system. Archived records can be restored.
       const { id, ids } = req.query;
+      const idList = ids
+        ? ids.split(',').map(s => s.trim()).filter(Boolean)
+        : (id ? [id] : []);
 
-      if (ids) {
-        const idList = ids.split(',').map(s => s.trim()).filter(Boolean);
-        if (idList.length === 0) {
-          return res.status(400).json({ error: "No valid IDs provided for deletion" });
-        }
-        const deleteResult = await UnmatchedMpesaPayment.deleteMany({ _id: { $in: idList } });
-        return res.json({
-          message: `${deleteResult.deletedCount} unmatched payment(s) deleted successfully`,
-          deletedCount: deleteResult.deletedCount
-        });
+      if (idList.length === 0) {
+        return res.status(400).json({ error: "ID or IDs are required" });
       }
 
-      if (!id) {
-        return res.status(400).json({ error: "ID or IDs are required for deletion" });
+      const archiveBy = req.session?.user?.name || user.name || user.email || 'Admin';
+      const result = await UnmatchedMpesaPayment.updateMany(
+        { _id: { $in: idList }, archived: { $ne: true } },
+        { $set: { archived: true, archivedBy: archiveBy, archivedAt: new Date() } }
+      );
+
+      if (!ids && result.matchedCount === 0) {
+        return res.status(404).json({ error: "Unmatched payment not found or already archived" });
       }
 
-      const payment = await UnmatchedMpesaPayment.findByIdAndDelete(id);
-
-      if (!payment) {
-        return res.status(404).json({ error: "Unmatched payment not found" });
-      }
-
-      return res.json({ message: "Unmatched payment deleted successfully" });
+      return res.json({
+        message: `${result.modifiedCount} unmatched payment(s) archived`,
+        archivedCount: result.modifiedCount
+      });
     }
 
     return res.status(405).json({ error: "Method not allowed" });

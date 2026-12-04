@@ -85,6 +85,19 @@ const UnmatchedMpesaPaymentSchema = new Schema({
     type: String,
     enum: ['high', 'low', 'none'],
     default: 'none'
+  },
+  // Archive instead of delete: this record may be the only copy of the
+  // transaction in the system, so it is hidden rather than removed.
+  archived: {
+    type: Boolean,
+    default: false
+  },
+  archivedBy: {
+    type: String,
+    trim: true
+  },
+  archivedAt: {
+    type: Date
   }
 }, {
   timestamps: true
@@ -96,6 +109,7 @@ UnmatchedMpesaPaymentSchema.index({ msisdn: 1 });
 UnmatchedMpesaPaymentSchema.index({ businessShortCode: 1 });
 UnmatchedMpesaPaymentSchema.index({ manuallyProcessed: 1 });
 UnmatchedMpesaPaymentSchema.index({ createdAt: -1 });
+UnmatchedMpesaPaymentSchema.index({ archived: 1 });
 
 let UnmatchedMpesaPayment;
 try {
