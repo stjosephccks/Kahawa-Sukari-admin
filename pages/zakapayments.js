@@ -18,6 +18,7 @@ export default function ZakaPaymentsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMonth, setFilterMonth] = useState('');
   const [filterYear, setFilterYear] = useState(new Date().getFullYear().toString());
+  const [filterMethod, setFilterMethod] = useState('');
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
@@ -25,12 +26,16 @@ export default function ZakaPaymentsPage() {
     pages: 0
   });
 
-  const [formData, setFormData] = useState({
+  const emptyForm = {
     zakaNumber: '',
     month: '',
     year: new Date().getFullYear(),
+    paymentMethod: 'cash',
+    chequeNumber: '',
+    amount: '',
     notes: ''
-  });
+  };
+  const [formData, setFormData] = useState(emptyForm);
 
   const [zakaSearchTerm, setZakaSearchTerm] = useState('');
   const [zakaSearchResults, setZakaSearchResults] = useState([]);
@@ -43,6 +48,29 @@ export default function ZakaPaymentsPage() {
 
   const years = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i);
 
+  const PAYMENT_METHOD_LABELS = {
+    mpesa: 'M-Pesa',
+    cash: 'Cash',
+    cheque: 'Cheque',
+    bank: 'Bank'
+  };
+
+  const PAYMENT_METHOD_STYLES = {
+    mpesa: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    cash: 'bg-amber-50 text-amber-700 border-amber-200',
+    cheque: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    bank: 'bg-sky-50 text-sky-700 border-sky-200'
+  };
+
+  const formatAmount = (amount) =>
+    amount === null || amount === undefined || amount === '' ? '-' : `KES ${Number(amount).toLocaleString()}`;
+
+  const getReference = (payment) => {
+    if (payment.paymentMethod === 'cheque') return payment.chequeNumber || '-';
+    if (payment.mpesaReceipt) return payment.mpesaReceipt;
+    return '-';
+  };
+
   const fetchPayments = useCallback(async () => {
     try {
       setLoading(true);
@@ -51,11 +79,13 @@ export default function ZakaPaymentsPage() {
         limit: pagination.limit.toString(),
         ...(searchTerm && { search: searchTerm }),
         ...(filterMonth && { month: filterMonth }),
-        ...(filterYear && { year: filterYear })
+        ...(filterYear && { year: filterYear }),
+        ...(filterMethod && { paymentMethod: filterMethod })
       });
       
       const response = await axios.get(`/api/zakapayments?${params}`);
       setPayments(response.data.payments || []);
+      setSelectedIds([]); // never keep selections for rows that are no longer shown
       setPagination(prev => ({
         ...prev,
         ...response.data.pagination
@@ -67,7 +97,7 @@ export default function ZakaPaymentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.limit, searchTerm, filterMonth, filterYear]);
+  }, [pagination.page, pagination.limit, searchTerm, filterMonth, filterYear, filterMethod]);
 
   const fetchZakas = useCallback(async () => {
     try {
@@ -129,6 +159,10 @@ export default function ZakaPaymentsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.paymentMethod === 'cheque' && !formData.chequeNumber.trim()) {
+      setError('Cheque number is required for cheque payments');
+      return;
+    }
     try {
       if (editingPayment) {
         await axios.put('/api/zakapayments', { ...formData, _id: editingPayment._id });
@@ -164,6 +198,9 @@ export default function ZakaPaymentsPage() {
       zakaNumber: payment.zakaNumber,
       month: payment.month,
       year: payment.year,
+      paymentMethod: payment.paymentMethod || 'cash',
+      chequeNumber: payment.chequeNumber || '',
+      amount: payment.amount ?? '',
       notes: payment.notes || ''
     });
     const member = getZakaMember(payment.zakaNumber);
@@ -197,12 +234,7 @@ export default function ZakaPaymentsPage() {
   };
 
   const resetForm = () => {
-    setFormData({
-      zakaNumber: '',
-      month: '',
-      year: new Date().getFullYear(),
-      notes: ''
-    });
+    setFormData(emptyForm);
     setZakaSearchTerm('');
     setEditingPayment(null);
     setShowForm(false);
@@ -234,19 +266,21 @@ export default function ZakaPaymentsPage() {
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-800">Zaka Payments Management</h1>
-          {selectedIds.length > 0 && (
-            <button
-              onClick={handleBulkDelete}
-              className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg mr-2"
+          <div className="flex items-center gap-2">
+            {selectedIds.length > 0 && (
+              <button
+                onClick={handleBulkDelete}
+                className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg"
+              >
+                Bulk Delete ({selectedIds.length})
+              </button>
+            )}
+            <button onClick={() => setShowForm(true)}
+              className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg"
             >
-              Bulk Delete ({selectedIds.length})
+              Record Payment
             </button>
-          )}
-          <button onClick={() => setShowForm(true)}
-            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg"
-          >
-            Record Payment
-          </button>
+          </div>
         </div>
 
         {error && (
@@ -296,6 +330,23 @@ export default function ZakaPaymentsPage() {
               {years.map(year => (
                 <option key={year} value={year}>{year}</option>
               ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
+            <select
+              value={filterMethod}
+              onChange={(e) => {
+                setFilterMethod(e.target.value);
+                setPagination(prev => ({ ...prev, page: 1 }));
+              }}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">All Types</option>
+              <option value="mpesa">M-Pesa</option>
+              <option value="cash">Cash</option>
+              <option value="cheque">Cheque</option>
+              <option value="bank">Bank</option>
             </select>
           </div>
         </div>
@@ -392,6 +443,49 @@ export default function ZakaPaymentsPage() {
                     ))}
                   </select>
                 </div>
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Payment Type
+                  </label>
+                  <select
+                    value={formData.paymentMethod}
+                    onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="cheque">Cheque</option>
+                    <option value="bank">Bank</option>
+                    <option value="mpesa">M-Pesa</option>
+                  </select>
+                </div>
+                {formData.paymentMethod === 'cheque' && (
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Cheque Number
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.chequeNumber}
+                      onChange={(e) => setFormData({ ...formData, chequeNumber: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+                )}
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Amount (KES, Optional)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Notes (Optional)
@@ -428,36 +522,36 @@ export default function ZakaPaymentsPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Zaka Number
+                <th className="px-3.5 py-3 w-10 text-left">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all payments on this page"
+                    checked={payments.length > 0 && selectedIds.length === payments.length}
+                    onChange={handleSelectAll}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Member Name
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Month
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Year
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Payment Date
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Zaka Number</th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Member Name</th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Month</th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Year</th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                <th className="px-3.5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reference</th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Date</th>
+                <th className="px-3.5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="px-3.5 py-3 text-center">
+                  <td colSpan="10" className="px-3.5 py-3 text-center">
                     Loading...
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-3.5 py-3 text-center text-gray-500">
+                  <td colSpan="10" className="px-3.5 py-3 text-center text-gray-500">
                     No payment records found
                   </td>
                 </tr>
@@ -484,6 +578,17 @@ export default function ZakaPaymentsPage() {
                     </td>
                     <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900">
                       {payment.year}
+                    </td>
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${PAYMENT_METHOD_STYLES[payment.paymentMethod] || 'bg-gray-50 text-gray-700 border-gray-200'}`}>
+                        {PAYMENT_METHOD_LABELS[payment.paymentMethod] || payment.paymentMethod || '-'}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-900 text-right">
+                      {formatAmount(payment.amount)}
+                    </td>
+                    <td className="px-3.5 py-3 whitespace-nowrap text-xs font-mono text-gray-700">
+                      {getReference(payment)}
                     </td>
                     <td className="px-3.5 py-3 whitespace-nowrap text-sm text-gray-500">
                       {new Date(payment.paymentDate).toLocaleDateString()}

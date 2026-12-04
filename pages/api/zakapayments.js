@@ -4,6 +4,37 @@ import { Zaka } from "@/models/Zaka";
 import { mongooseConnect } from "@/lib/mongoose";
 import { requireAdmin } from "@/lib/auth";
 
+const PAYMENT_METHODS = ['cash', 'mpesa', 'bank', 'cheque'];
+
+// Older records were saved before paymentMethod existed. Work out their type
+// when reading (M-Pesa receipt present => mpesa, otherwise cash) instead of
+// writing to them, so no live data is modified.
+const LEGACY_NO_METHOD = { paymentMethod: { $in: [null, ''] } };
+const HAS_RECEIPT = { mpesaReceipt: { $exists: true, $nin: [null, ''] } };
+const NO_RECEIPT = { mpesaReceipt: { $in: [null, ''] } };
+
+function paymentMethodQuery(method) {
+  if (method === 'mpesa') {
+    return { $or: [{ paymentMethod: 'mpesa' }, { ...LEGACY_NO_METHOD, ...HAS_RECEIPT }] };
+  }
+  if (method === 'cash') {
+    return { $or: [{ paymentMethod: 'cash' }, { ...LEGACY_NO_METHOD, ...NO_RECEIPT }] };
+  }
+  return { paymentMethod: method };
+}
+
+function effectiveMethod(payment) {
+  if (payment.paymentMethod) return payment.paymentMethod;
+  return payment.mpesaReceipt ? 'mpesa' : 'cash';
+}
+
+function parseAmount(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
 export default async function handle(req, res) {
   const { method } = req;
   
@@ -12,8 +43,9 @@ export default async function handle(req, res) {
 
     if (method === "GET") {
       if (req.query?.id) {
-        const payment = await ZakaPayment.findById(req.query.id).populate('zakaMember');
-        return res.json(payment || { error: "Payment record not found" });
+        const payment = await ZakaPayment.findById(req.query.id).populate('zakaMember').lean();
+        if (!payment) return res.json({ error: "Payment record not found" });
+        return res.json({ ...payment, paymentMethod: effectiveMethod(payment) });
       } else {
         // Support pagination, search, and filtering
         const page = parseInt(req.query.page) || 1;
@@ -22,6 +54,7 @@ export default async function handle(req, res) {
         const month = req.query.month || '';
         const year = req.query.year || '';
         const zakaNumber = req.query.zakaNumber || '';
+        const paymentMethod = req.query.paymentMethod || '';
         
         let query = {};
         
@@ -54,16 +87,25 @@ export default async function handle(req, res) {
         if (zakaNumber) {
           query.zakaNumber = zakaNumber;
         }
+
+        // Filter by payment type (cash / mpesa / bank / cheque)
+        if (paymentMethod) {
+          if (!PAYMENT_METHODS.includes(paymentMethod)) {
+            return res.status(400).json({ error: "Invalid payment method filter" });
+          }
+          query = { $and: [query, paymentMethodQuery(paymentMethod)] };
+        }
         
         const total = await ZakaPayment.countDocuments(query);
         const payments = await ZakaPayment.find(query)
           .populate('zakaMember')
           .sort({ paymentDate: -1 })
           .skip((page - 1) * limit)
-          .limit(limit);
+          .limit(limit)
+          .lean(); // lean: so a missing paymentMethod is not filled with the 'cash' default
           
         return res.json({
-          payments,
+          payments: payments.map(p => ({ ...p, paymentMethod: effectiveMethod(p) })),
           pagination: {
             page,
             limit,
@@ -80,13 +122,25 @@ export default async function handle(req, res) {
 
 
     if (method === "POST") {
-      const { zakaNumber, month, year, notes } = req.body;
+      const { zakaNumber, month, year, notes, paymentMethod, chequeNumber, amount } = req.body;
 
       // Validate required fields
       if (!zakaNumber || !month || !year) {
         return res.status(400).json({
           error: "Required fields: zakaNumber, month, year"
         });
+      }
+
+      const method = paymentMethod || 'cash';
+      if (!PAYMENT_METHODS.includes(method)) {
+        return res.status(400).json({ error: "Invalid payment method" });
+      }
+      if (method === 'cheque' && !(chequeNumber && chequeNumber.trim())) {
+        return res.status(400).json({ error: "Cheque number is required for cheque payments" });
+      }
+      const parsedAmount = parseAmount(amount);
+      if (Number.isNaN(parsedAmount)) {
+        return res.status(400).json({ error: "Amount must be a positive number" });
       }
 
       // Find the zaka member
@@ -102,6 +156,9 @@ export default async function handle(req, res) {
         zakaMember: zakaMember._id,
         month,
         year: parseInt(year),
+        paymentMethod: method,
+        ...(method === 'cheque' && { chequeNumber: chequeNumber.trim() }),
+        ...(parsedAmount != null && { amount: parsedAmount }),
         notes: notes ? notes.trim() : '',
         recordedBy: req.session?.user?.name || 'Admin'
       });
@@ -113,7 +170,7 @@ export default async function handle(req, res) {
     }
 
     if (method === "PUT") {
-      const { _id, zakaNumber, month, year, notes } = req.body;
+      const { _id, zakaNumber, month, year, notes, paymentMethod, chequeNumber, amount } = req.body;
 
       if (!_id) {
         return res.status(400).json({ error: "ID is required for update" });
@@ -125,6 +182,8 @@ export default async function handle(req, res) {
         return res.status(404).json({ error: "Payment record not found" });
       }
 
+      const updateData = {};
+
       // If zakaNumber changed, update zakaMember reference
       if (zakaNumber && zakaNumber !== existingPayment.zakaNumber) {
         const zakaMember = await Zaka.findOne({ zakaNumber });
@@ -133,18 +192,40 @@ export default async function handle(req, res) {
             error: "Zaka member not found with this zakaNumber"
           });
         }
-        existingPayment.zakaMember = zakaMember._id;
+        updateData.zakaMember = zakaMember._id;
       }
 
-      const updateData = {};
       if (zakaNumber) updateData.zakaNumber = zakaNumber.trim();
       if (month) updateData.month = month;
       if (year) updateData.year = parseInt(year);
       if (notes !== undefined) updateData.notes = notes ? notes.trim() : '';
 
+      const unsetData = {};
+      if (paymentMethod !== undefined) {
+        if (!PAYMENT_METHODS.includes(paymentMethod)) {
+          return res.status(400).json({ error: "Invalid payment method" });
+        }
+        updateData.paymentMethod = paymentMethod;
+        if (paymentMethod === 'cheque') {
+          const cheque = (chequeNumber ?? existingPayment.chequeNumber ?? '').trim();
+          if (!cheque) {
+            return res.status(400).json({ error: "Cheque number is required for cheque payments" });
+          }
+          updateData.chequeNumber = cheque;
+        } else if (existingPayment.chequeNumber) {
+          unsetData.chequeNumber = 1;
+        }
+      }
+
+      const parsedAmount = parseAmount(amount);
+      if (Number.isNaN(parsedAmount)) {
+        return res.status(400).json({ error: "Amount must be a positive number" });
+      }
+      if (parsedAmount !== undefined) updateData.amount = parsedAmount;
+
       const paymentDoc = await ZakaPayment.findByIdAndUpdate(
         _id,
-        updateData,
+        Object.keys(unsetData).length ? { $set: updateData, $unset: unsetData } : updateData,
         { new: true, runValidators: true }
       );
 

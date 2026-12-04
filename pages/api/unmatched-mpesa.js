@@ -4,6 +4,9 @@ import { Zaka } from '@/models/Zaka';
 import { ZakaPayment } from '@/models/ZakaPayment';
 import { requireAdmin } from '@/lib/auth';
 
+// Escape user input so it is matched literally inside a regex
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export default async function handle(req, res) {
   const { method } = req;
 
@@ -18,10 +21,33 @@ export default async function handle(req, res) {
       const page = parseInt(req.query.page) || 1;
       const limit = parseInt(req.query.limit) || 50;
       const manuallyProcessed = req.query.manuallyProcessed || '';
+      const ref = (req.query.ref || '').trim();
+      const search = (req.query.search || '').trim();
+      const paybillSource = req.query.paybillSource || '';
 
       let query = {};
       if (manuallyProcessed !== '') {
         query.manuallyProcessed = manuallyProcessed === 'true';
+      }
+
+      // Filter by the Ref # (BillRefNumber) the payer typed, case-insensitive "contains"
+      if (ref) {
+        query.billRefNumber = { $regex: escapeRegex(ref), $options: 'i' };
+      }
+
+      if (paybillSource) {
+        query.paybillSource = paybillSource;
+      }
+
+      // General search across all records (not just the loaded page)
+      if (search) {
+        const rx = { $regex: escapeRegex(search), $options: 'i' };
+        query.$or = [
+          { transID: rx },
+          { msisdn: rx },
+          { billRefNumber: rx },
+          { reason: rx }
+        ];
       }
 
       const total = await UnmatchedMpesaPayment.countDocuments(query);
@@ -143,7 +169,7 @@ export default async function handle(req, res) {
 
       return res.json({
         message: "Payment processed successfully",
-        payment,
+        payments: createdPayments,
         unmatchedPayment
       });
     }

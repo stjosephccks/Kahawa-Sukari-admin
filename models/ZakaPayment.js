@@ -33,8 +33,13 @@ const ZakaPaymentSchema = new Schema({
   paymentMethod: {
     type: String,
     required: false,
-    enum: ['cash', 'mpesa', 'bank'],
+    enum: ['cash', 'mpesa', 'bank', 'cheque'],
     default: 'cash'
+  },
+  // Cheque specific field (only set when paymentMethod is 'cheque')
+  chequeNumber: {
+    type: String,
+    trim: true
   },
   paymentDate: {
     type: Date,
