@@ -18,6 +18,10 @@ export default function UnmatchedMpesa() {
     const { canPublish, canDelete } = useAuth();
     const [selectedIds, setSelectedIds] = useState([]);
     const [copiedPhone, setCopiedPhone] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [callbackIssues, setCallbackIssues] = useState(0);
+    const [recovering, setRecovering] = useState(false);
+    const viewingArchived = processedFilter === 'archived';
 
     const [formData, setFormData] = useState({
         assignedZakaNumber: '',
@@ -46,7 +50,9 @@ export default function UnmatchedMpesa() {
             params: {
                 page: pagination.page,
                 limit: pagination.limit,
-                manuallyProcessed: processedFilter,
+                ...(viewingArchived
+                    ? { archived: 'true' }
+                    : { manuallyProcessed: processedFilter }),
                 ...(paybillFilter && { paybillSource: paybillFilter }),
                 ...(debouncedSearch && { search: debouncedSearch }),
                 ...(debouncedRef && { ref: debouncedRef })
@@ -54,6 +60,7 @@ export default function UnmatchedMpesa() {
         }).then(response => {
             setPayments(response.data.payments);
             setPagination(response.data.pagination);
+            setCallbackIssues(response.data.callbackIssues || 0);
         }).catch(error => {
             console.error('Error loading unmatched payments:', error);
         });
@@ -88,16 +95,44 @@ export default function UnmatchedMpesa() {
         }
     }
 
-    async function handleBulkDelete() {
+    async function handleBulkArchive() {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Are you sure you want to delete ${selectedIds.length} selected unmatched payment(s)?`)) return;
+        if (!confirm(`Archive ${selectedIds.length} selected payment(s)? They will be hidden from this list but can be restored from "Status: Archived".`)) return;
         try {
             await axios.delete('/api/unmatched-mpesa?ids=' + selectedIds.join(','));
             setSelectedIds([]);
             loadPayments();
         } catch (error) {
-            console.error('Error deleting payments:', error);
-            alert('Failed to delete selected payments');
+            console.error('Error archiving payments:', error);
+            alert(error.response?.data?.error || 'Failed to archive selected payments');
+        }
+    }
+
+    async function handleRestore(ids) {
+        if (ids.length === 0) return;
+        try {
+            await axios.post('/api/unmatched-mpesa', { action: 'restore', ids });
+            setSelectedIds([]);
+            loadPayments();
+        } catch (error) {
+            console.error('Error restoring payments:', error);
+            alert(error.response?.data?.error || 'Failed to restore payments');
+        }
+    }
+
+    async function handleRecoverCallbacks() {
+        if (recovering) return;
+        setRecovering(true);
+        try {
+            const { data } = await axios.post('/api/unmatched-mpesa', { action: 'recoverCallbacks' });
+            alert(`Checked ${data.checked}: ${data.movedToUnmatched} added to this list, ${data.alreadyRecorded} were already recorded` +
+                (data.errors ? `, ${data.errors} need manual checking (see Vercel logs)` : '') + '.');
+            loadPayments();
+        } catch (error) {
+            console.error('Error recovering callbacks:', error);
+            alert(error.response?.data?.error || 'Recovery failed');
+        } finally {
+            setRecovering(false);
         }
     }
 
@@ -115,6 +150,8 @@ export default function UnmatchedMpesa() {
 
     async function handleSubmitProcess(e) {
         e.preventDefault();
+        if (submitting) return; // ignore double-clicks
+        setSubmitting(true);
         try {
             await axios.post('/api/unmatched-mpesa', {
                 _id: processingPayment._id,
@@ -125,17 +162,23 @@ export default function UnmatchedMpesa() {
         } catch (error) {
             console.error('Error processing payment:', error);
             alert(error.response?.data?.error || 'Failed to process payment');
+            if (error.response?.status === 409) {
+                setShowProcessModal(false);
+                loadPayments();
+            }
+        } finally {
+            setSubmitting(false);
         }
     }
 
-    async function handleDelete(id) {
-        if (!confirm('Are you sure you want to delete this unmatched payment?')) return;
+    async function handleArchive(id) {
+        if (!confirm('Archive this payment? It will be hidden from this list but can be restored from "Status: Archived".')) return;
         try {
             await axios.delete('/api/unmatched-mpesa?id=' + id);
             loadPayments();
         } catch (error) {
-            console.error('Error deleting payment:', error);
-            alert('Failed to delete payment');
+            console.error('Error archiving payment:', error);
+            alert(error.response?.data?.error || 'Failed to archive payment');
         }
     }
 
@@ -182,17 +225,41 @@ export default function UnmatchedMpesa() {
                         <p className="text-xs text-gray-500 mt-1">Review and process incoming payments that could not be matched automatically.</p>
                     </div>
                     {selectedIds.length > 0 && canDelete && (
-                        <button
-                            onClick={handleBulkDelete}
-                            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-all flex items-center gap-2"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                            Delete Selected ({selectedIds.length})
-                        </button>
+                        viewingArchived ? (
+                            <button
+                                onClick={() => handleRestore(selectedIds)}
+                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-all"
+                            >
+                                Restore Selected ({selectedIds.length})
+                            </button>
+                        ) : (
+                            <button
+                                onClick={handleBulkArchive}
+                                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-all"
+                            >
+                                Archive Selected ({selectedIds.length})
+                            </button>
+                        )
                     )}
                 </div>
+
+                {callbackIssues > 0 && (
+                    <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl text-sm">
+                        <span>
+                            <strong>{callbackIssues}</strong> M-Pesa confirmation{callbackIssues !== 1 ? 's' : ''} from Safaricom did not finish processing.
+                            Recover {callbackIssues !== 1 ? 'them' : 'it'} so no payment is missed.
+                        </span>
+                        {canPublish && (
+                            <button
+                                onClick={handleRecoverCallbacks}
+                                disabled={recovering}
+                                className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold whitespace-nowrap"
+                            >
+                                {recovering ? 'Recovering...' : 'Recover now'}
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {/* Search & Filter Toolbar */}
                 <div className="mb-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
@@ -236,6 +303,7 @@ export default function UnmatchedMpesa() {
                             <option value="">Status: All</option>
                             <option value="false">Status: Unprocessed</option>
                             <option value="true">Status: Processed</option>
+                            <option value="archived">Status: Archived</option>
                         </select>
                         {hasFilters && (
                             <button
@@ -330,7 +398,11 @@ export default function UnmatchedMpesa() {
                                                 </span>
                                             </td>
                                             <td className="px-3.5 py-3 whitespace-nowrap">
-                                                {payment.manuallyProcessed ? (
+                                                {payment.archived ? (
+                                                    <span className="px-2 py-0.5 bg-gray-100 text-gray-600 border border-gray-300 rounded-full text-xs font-medium" title={payment.archivedBy ? `Archived by ${payment.archivedBy}` : undefined}>
+                                                        Archived
+                                                    </span>
+                                                ) : payment.manuallyProcessed ? (
                                                     <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-medium">
                                                         Processed
                                                     </span>
@@ -345,7 +417,7 @@ export default function UnmatchedMpesa() {
                                             </td>
                                             <td className="px-3.5 py-3 text-right whitespace-nowrap">
                                                 <div className="flex items-center justify-end gap-1.5">
-                                                    {!payment.manuallyProcessed && canPublish && (
+                                                    {!payment.manuallyProcessed && !payment.archived && canPublish && (
                                                         <button
                                                             onClick={() => handleProcess(payment)}
                                                             className="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs transition-colors"
@@ -353,14 +425,21 @@ export default function UnmatchedMpesa() {
                                                             Process
                                                         </button>
                                                     )}
-                                                    {canDelete && (
+                                                    {canDelete && (payment.archived ? (
                                                         <button
-                                                            onClick={() => handleDelete(payment._id)}
+                                                            onClick={() => handleRestore([payment._id])}
+                                                            className="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-colors"
+                                                        >
+                                                            Restore
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => handleArchive(payment._id)}
                                                             className="px-2.5 py-1 rounded-md text-xs font-medium bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors"
                                                         >
-                                                            Delete
+                                                            Archive
                                                         </button>
-                                                    )}
+                                                    ))}
                                                 </div>
                                             </td>
                                         </tr>
@@ -453,9 +532,10 @@ export default function UnmatchedMpesa() {
                                     </button>
                                     <button
                                         type="submit"
-                                        className="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 shadow-sm transition-colors"
+                                        disabled={submitting}
+                                        className="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm transition-colors"
                                     >
-                                        Process Payment
+                                        {submitting ? 'Processing...' : 'Process Payment'}
                                     </button>
                                 </div>
                             </form>
