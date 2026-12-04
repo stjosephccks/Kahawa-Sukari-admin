@@ -9,6 +9,11 @@ export default function UnmatchedMpesa() {
     const [processingPayment, setProcessingPayment] = useState(null);
     const [processedFilter, setProcessedFilter] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [refFilter, setRefFilter] = useState('');
+    const [paybillFilter, setPaybillFilter] = useState('');
+    // Debounced copies of the text inputs, so we don't query on every keystroke
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [debouncedRef, setDebouncedRef] = useState('');
     const [pagination, setPagination] = useState({ page: 1, limit: 50, total: 0, pages: 0 });
     const { canPublish, canDelete } = useAuth();
     const [selectedIds, setSelectedIds] = useState([]);
@@ -21,25 +26,53 @@ export default function UnmatchedMpesa() {
     });
 
     useEffect(() => {
+        const timer = setTimeout(() => {
+            if (searchTerm.trim() !== debouncedSearch || refFilter.trim() !== debouncedRef) {
+                setDebouncedSearch(searchTerm.trim());
+                setDebouncedRef(refFilter.trim());
+                setPagination(prev => ({ ...prev, page: 1 }));
+            }
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [searchTerm, refFilter]);
+
+    useEffect(() => {
         setSelectedIds([]);
         loadPayments();
-    }, [pagination.page, processedFilter]);
+    }, [pagination.page, processedFilter, paybillFilter, debouncedSearch, debouncedRef]);
 
     function loadPayments() {
         axios.get('/api/unmatched-mpesa', {
             params: {
                 page: pagination.page,
                 limit: pagination.limit,
-                manuallyProcessed: processedFilter
+                manuallyProcessed: processedFilter,
+                ...(paybillFilter && { paybillSource: paybillFilter }),
+                ...(debouncedSearch && { search: debouncedSearch }),
+                ...(debouncedRef && { ref: debouncedRef })
             }
         }).then(response => {
             setPayments(response.data.payments);
             setPagination(response.data.pagination);
+        }).catch(error => {
+            console.error('Error loading unmatched payments:', error);
         });
     }
 
+    function clearFilters() {
+        setSearchTerm('');
+        setRefFilter('');
+        setPaybillFilter('');
+        setProcessedFilter('');
+        setDebouncedSearch('');
+        setDebouncedRef('');
+        setPagination(prev => ({ ...prev, page: 1 }));
+    }
+
+    const hasFilters = searchTerm || refFilter || paybillFilter || processedFilter;
+
     function toggleSelectAll() {
-        const visiblePayments = filteredPayments();
+        const visiblePayments = payments;
         if (selectedIds.length === visiblePayments.length && visiblePayments.length > 0) {
             setSelectedIds([]);
         } else {
@@ -129,18 +162,7 @@ export default function UnmatchedMpesa() {
         return styles[source] || 'bg-slate-50 text-slate-700 border-slate-200';
     }
 
-    function filteredPayments() {
-        if (!searchTerm.trim()) return payments;
-        const term = searchTerm.toLowerCase();
-        return payments.filter(p =>
-            (p.transID && p.transID.toLowerCase().includes(term)) ||
-            (p.msisdn && p.msisdn.toLowerCase().includes(term)) ||
-            (p.billRefNumber && p.billRefNumber.toLowerCase().includes(term)) ||
-            (p.reason && p.reason.toLowerCase().includes(term))
-        );
-    }
-
-    const displayedPayments = filteredPayments();
+    const displayedPayments = payments;
     const months = ['January', 'February', 'March', 'April', 'May', 'June', 
                    'July', 'August', 'September', 'October', 'November', 'December'];
     const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
@@ -174,8 +196,8 @@ export default function UnmatchedMpesa() {
 
                 {/* Search & Filter Toolbar */}
                 <div className="mb-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-                    <div className="flex gap-3 items-center flex-1">
-                        <div className="relative flex-1 max-w-md">
+                    <div className="flex flex-col sm:flex-row gap-3 sm:items-center flex-1 flex-wrap">
+                        <div className="relative flex-1 min-w-[220px] max-w-md">
                             <input
                                 type="text"
                                 value={searchTerm}
@@ -187,15 +209,43 @@ export default function UnmatchedMpesa() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                         </div>
+                        <input
+                            type="text"
+                            value={refFilter}
+                            onChange={(e) => setRefFilter(e.target.value)}
+                            placeholder="Ref # (e.g. 569)"
+                            aria-label="Filter by Ref #"
+                            className="w-full sm:w-44 px-3.5 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        />
+                        <select
+                            value={paybillFilter}
+                            onChange={(e) => { setPaybillFilter(e.target.value); setPagination(prev => ({ ...prev, page: 1 })); }}
+                            aria-label="Filter by paybill"
+                            className="px-3.5 py-2 text-sm border border-gray-300 rounded-lg bg-white font-medium text-gray-700 shadow-xs focus:ring-2 focus:ring-indigo-500"
+                        >
+                            <option value="">Paybill: All</option>
+                            <option value="Parish">Paybill: Parish</option>
+                            <option value="Outstation">Paybill: Outstation</option>
+                            <option value="Unknown">Paybill: Unknown</option>
+                        </select>
                         <select
                             value={processedFilter}
-                            onChange={(e) => { setProcessedFilter(e.target.value); setPagination({...pagination, page: 1}); }}
+                            onChange={(e) => { setProcessedFilter(e.target.value); setPagination(prev => ({ ...prev, page: 1 })); }}
                             className="px-3.5 py-2 text-sm border border-gray-300 rounded-lg bg-white font-medium text-gray-700 shadow-xs focus:ring-2 focus:ring-indigo-500"
                         >
                             <option value="">Status: All</option>
                             <option value="false">Status: Unprocessed</option>
                             <option value="true">Status: Processed</option>
                         </select>
+                        {hasFilters && (
+                            <button
+                                type="button"
+                                onClick={clearFilters}
+                                className="px-3 py-2 text-sm text-gray-600 hover:text-gray-900 underline"
+                            >
+                                Clear filters
+                            </button>
+                        )}
                     </div>
                 </div>
 
