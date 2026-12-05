@@ -4,7 +4,7 @@ import { Zaka } from "@/models/Zaka";
 import { mongooseConnect } from "@/lib/mongoose";
 import { requireAdmin } from "@/lib/auth";
 
-const PAYMENT_METHODS = ['cash', 'mpesa', 'bank', 'cheque'];
+const PAYMENT_METHODS = ['cash', 'mpesa', 'bank', 'cheque', 'register'];
 
 // Older records were saved before paymentMethod existed. Work out their type
 // when reading (M-Pesa receipt present => mpesa, otherwise cash) instead of

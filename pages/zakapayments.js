@@ -52,14 +52,16 @@ export default function ZakaPaymentsPage() {
     mpesa: 'M-Pesa',
     cash: 'Cash',
     cheque: 'Cheque',
-    bank: 'Bank'
+    bank: 'Bank',
+    register: 'Register (book)'
   };
 
   const PAYMENT_METHOD_STYLES = {
     mpesa: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     cash: 'bg-amber-50 text-amber-700 border-amber-200',
     cheque: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    bank: 'bg-sky-50 text-sky-700 border-sky-200'
+    bank: 'bg-sky-50 text-sky-700 border-sky-200',
+    register: 'bg-rose-50 text-rose-700 border-rose-200'
   };
 
   const formatAmount = (amount) =>
@@ -347,6 +349,7 @@ export default function ZakaPaymentsPage() {
               <option value="cash">Cash</option>
               <option value="cheque">Cheque</option>
               <option value="bank">Bank</option>
+              <option value="register">Register (book)</option>
             </select>
           </div>
         </div>
@@ -457,6 +460,8 @@ export default function ZakaPaymentsPage() {
                     <option value="cheque">Cheque</option>
                     <option value="bank">Bank</option>
                     <option value="mpesa">M-Pesa</option>
+                    {/* Only shown when editing an entry backdated from the register book */}
+                    {formData.paymentMethod === 'register' && <option value="register">Register (book)</option>}
                   </select>
                 </div>
                 {formData.paymentMethod === 'cheque' && (
