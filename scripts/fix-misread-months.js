@@ -6,7 +6,7 @@
  *   node scripts/fix-misread-months.js corrections.json            # dry run: shows changes, writes nothing
  *   node scripts/fix-misread-months.js corrections.json --apply    # makes the changes
  *
- * corrections.json: [{ transID, ref, zakaNumber, months[], year, total, expectSaved[], expectZaka, note? }]
+ * corrections.json: [{ transID, ref, zakaNumber, months[], year, total, expectSaved[], expectZaka, note?, reason? }]
  *
  * Safety:
  * - Each transaction is only changed if its current records still match
@@ -82,7 +82,7 @@ const today = new Date().toISOString().slice(0, 10);
         year: c.year,
         amount: amounts[i],
         mpesaReceipt: c.months.length > 1 ? `${c.transID}-${m.substring(0, 3)}` : c.transID,
-        notes: `${notes || ''} | Corrected ${today}: was recorded as ${was} (reference "${c.ref}" misread)`.replace(/^ \| /, ''),
+        notes: `${notes || ''} | Corrected ${today}: was recorded as ${was} (${c.reason || `reference "${c.ref}" misread`})`.replace(/^ \| /, ''),
         updatedAt: new Date()
       };
     });
