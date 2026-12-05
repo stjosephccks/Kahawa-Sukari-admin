@@ -4,7 +4,8 @@
 import { ZakaPayment } from "@/models/ZakaPayment";
 import { mongooseConnect } from "@/lib/mongoose";
 import { requireAdmin } from "@/lib/auth";
-import { REGISTER_BOOKS, buildRegisterCells } from "@/lib/zakaRegister";
+import { REGISTER_BOOKS, buildRegisterCells, addPendingCells } from "@/lib/zakaRegister";
+import { RegisterPendingTick } from "@/models/RegisterPendingTick";
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -33,6 +34,9 @@ export default async function handler(req, res) {
       .lean();
 
     const { cells, outside } = buildRegisterCells(payments, start, since);
+    const pending = await RegisterPendingTick.find({ status: 'pending', year: { $in: years } })
+      .select('zakaNumber year month').lean();
+    addPendingCells(cells, pending, start);
 
     return res.json({
       years,
@@ -40,6 +44,7 @@ export default async function handler(req, res) {
       books: REGISTER_BOOKS,
       cells,
       outside,
+      pendingCount: pending.length,
       paymentCount: payments.length,
       generatedAt: new Date().toISOString()
     });
