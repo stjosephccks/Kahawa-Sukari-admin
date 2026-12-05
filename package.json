@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:billref": "node --test lib/utils/billRefParser.test.js"
+    "test:billref": "node --test lib/utils/billRefParser.test.js lib/utils/mpesaDate.test.js"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^2.0.1",
