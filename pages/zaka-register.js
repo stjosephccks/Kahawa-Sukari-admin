@@ -28,12 +28,18 @@ export default function ZakaRegister() {
   const [since, setSince] = useState('');
   const [markNew, setMarkNew] = useState(true);
   const [onlyNew, setOnlyNew] = useState(false);
+  const [hidePending, setHidePending] = useState(false);
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [previewIndex, setPreviewIndex] = useState(0);
   const [downloading, setDownloading] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [pending, setPending] = useState(null); // book ticks for numbers not registered in the system
+  const [busyNumber, setBusyNumber] = useState('');
+  const [notice, setNotice] = useState('');
+  const [jumpTo, setJumpTo] = useState(null);
 
   useEffect(() => {
     setLoading(true); setError('');
@@ -41,7 +47,49 @@ export default function ZakaRegister() {
       .then(r => setData(r.data))
       .catch(e => setError(e.response?.data?.error || 'Could not load the register'))
       .finally(() => setLoading(false));
-  }, [start, since]);
+  }, [start, since, reload]);
+
+  useEffect(() => {
+    axios.get('/api/register-pending')
+      .then(r => setPending(r.data))
+      .catch(() => setPending(null));
+  }, [reload]);
+
+  const addPending = async (g) => {
+    if (!window.confirm(`Add ${g.ticks.length} tick(s) from the book to ${g.member.fullName} (zaka ${g.member.zakaNumber})? No SMS is sent.`)) return;
+    setBusyNumber(g.zakaNumber); setNotice(''); setError('');
+    try {
+      const r = await axios.post('/api/register-pending', { action: 'add', zakaNumber: g.zakaNumber });
+      setNotice(`Zaka ${g.zakaNumber}: ${r.data.added} tick(s) added to ${r.data.member}` +
+        (r.data.alreadyPaid ? `, ${r.data.alreadyPaid} month(s) were already recorded` : '') + '.');
+      setReload(x => x + 1);
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not add the ticks');
+    } finally {
+      setBusyNumber('');
+    }
+  };
+
+  const dismissPending = async (g) => {
+    const note = window.prompt(`Why are the book ticks for ${g.zakaNumber} not payments? (e.g. "typo in the book, it is 0177")`);
+    if (!note || !note.trim()) return;
+    setBusyNumber(g.zakaNumber); setNotice(''); setError('');
+    try {
+      await axios.post('/api/register-pending', { action: 'dismiss', zakaNumber: g.zakaNumber, note });
+      setNotice(`Zaka ${g.zakaNumber}: book ticks dismissed (${note.trim()}).`);
+      setReload(x => x + 1);
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not dismiss');
+    } finally {
+      setBusyNumber('');
+    }
+  };
+
+  // Show the preview page holding a zaka number
+  const showNumber = (zakaNumber) => {
+    setRange('all');
+    setJumpTo(parseInt(zakaNumber, 10));
+  };
 
   const [from, to] = useMemo(() => {
     if (range === 'all') return [1, LAST_BOOK_NUMBER];
@@ -53,19 +101,29 @@ export default function ZakaRegister() {
     return [b.from, b.to];
   }, [range, customFrom, customTo]);
 
-  const options = { start, from, to, showSource, showTotals, footer, since, markNew: !!since && markNew, onlyNew: !!since && onlyNew };
+  const options = { start, from, to, showSource, showTotals, footer, since, markNew: !!since && markNew, onlyNew: !!since && onlyNew, hidePending };
   const pages = useMemo(() => (data ? selectPages(data, options) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, from, to, since, onlyNew]);
   useEffect(() => { setPreviewIndex(0); }, [pages.length, from, to]);
+  useEffect(() => {
+    if (jumpTo === null || !pages.length) return;
+    const i = pages.findIndex(p => p.start <= jumpTo && jumpTo <= p.end);
+    if (i >= 0) setPreviewIndex(i);
+    setJumpTo(null);
+  }, [jumpTo, pages]);
 
   // Ticks per year (whole register) and new entries since the chosen date
   const stats = useMemo(() => {
     if (!data) return null;
-    const s = { ticks: [0, 0], fresh: 0, members: 0 };
+    const s = { ticks: [0, 0], fresh: 0, pending: 0 };
     for (const row of Object.values(data.cells)) {
-      s.members++;
-      row.forEach((c, i) => { if (c) { s.ticks[i < 12 ? 0 : 1]++; if (c.n) s.fresh++; } });
+      row.forEach((c, i) => {
+        if (!c) return;
+        if (c.p) { s.pending++; return; } // book tick, number not registered: not a payment yet
+        s.ticks[i < 12 ? 0 : 1]++;
+        if (c.n) s.fresh++;
+      });
     }
     return s;
   }, [data]);
@@ -156,10 +214,12 @@ export default function ZakaRegister() {
           <label className="flex items-center gap-2"><input type="checkbox" checked={showSource} onChange={e => setShowSource(e.target.checked)} /> Show how each month was paid (M, C, R…)</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={showTotals} onChange={e => setShowTotals(e.target.checked)} /> Fill the TOTAL column with amounts</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={footer} onChange={e => setFooter(e.target.checked)} /> Footer with book, page and print date</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={!hidePending} onChange={e => setHidePending(!e.target.checked)} /> Show book ticks for unregistered numbers (orange)</label>
         </div>
       </div>
 
       {error && <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700">{error}</div>}
+      {notice && <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">{notice}</div>}
 
       {data && stats && (
         <div className="mb-4 flex flex-wrap gap-3 text-sm">
@@ -167,6 +227,7 @@ export default function ZakaRegister() {
           <span className="px-3 py-1 rounded-full bg-gray-100">{data.years[0]}: {stats.ticks[0].toLocaleString()} months ticked</span>
           <span className="px-3 py-1 rounded-full bg-gray-100">{data.years[1]}: {stats.ticks[1].toLocaleString()} months ticked</span>
           {since && <span className="px-3 py-1 rounded-full bg-yellow-100">{stats.fresh} recorded since {since}</span>}
+          {stats.pending > 0 && <span className="px-3 py-1 rounded-full bg-orange-200">{stats.pending} book ticks waiting for a member</span>}
         </div>
       )}
 
@@ -175,6 +236,64 @@ export default function ZakaRegister() {
           <strong>Not shown in the register:</strong> these payments are saved under zaka numbers that are not in any book
           (not a number, or above {LAST_BOOK_NUMBER}). Correct them on the Zaka Payments page:{' '}
           {data.outside.map(o => `${o.zakaNumber} (${o.count})`).join(', ')}
+        </div>
+      )}
+
+      {pending?.numbers?.length > 0 && (
+        <div className="mb-4 rounded-lg border-2 border-orange-300 bg-orange-50 p-4">
+          <h2 className="font-semibold text-orange-900">
+            Ticked in the book but not registered in the system: {pending.numbers.length} zaka numbers, {pending.tickCount} ticks
+          </h2>
+          <p className="text-sm text-orange-800 mb-3">
+            These numbers have ticks in the hard-copy register but no member in the system, so the ticks are not counted as payments.
+            Register the member (or correct the number if the book has a typo), then add the ticks. They show in orange in the register below.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm bg-white rounded">
+              <thead>
+                <tr className="text-left text-orange-900 bg-orange-100">
+                  <th className="px-3 py-2">Zaka No</th>
+                  <th className="px-3 py-2">Book / page</th>
+                  <th className="px-3 py-2">Ticked in the book</th>
+                  <th className="px-3 py-2">In the system</th>
+                  <th className="px-3 py-2">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pending.numbers.map(g => {
+                  const byYear = g.ticks.reduce((a, t) => ({ ...a, [t.year]: [...(a[t.year] || []), t.month.slice(0, 3)] }), {});
+                  const busy = busyNumber === g.zakaNumber;
+                  return (
+                    <tr key={g.zakaNumber} className="border-t border-orange-100 align-top">
+                      <td className="px-3 py-2"><span className="px-2 py-0.5 rounded bg-orange-300 font-bold">{g.zakaNumber}</span></td>
+                      <td className="px-3 py-2">
+                        <button onClick={() => showNumber(g.zakaNumber)} className="text-blue-700 underline">Book {g.book} · p.{g.page}</button>
+                      </td>
+                      <td className="px-3 py-2">
+                        {Object.entries(byYear).map(([y, ms]) => <div key={y}><strong>{y}:</strong> {ms.join(', ')}</div>)}
+                      </td>
+                      <td className="px-3 py-2">
+                        {!g.member && <span className="text-red-700">Not registered</span>}
+                        {g.member?.duplicate && <span className="text-red-700">More than one member has this number</span>}
+                        {g.member?.fullName && <span className="text-emerald-700">Registered: {g.member.fullName}</span>}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap space-x-2">
+                        {!g.member && (
+                          <a href={`/zaka?new=${parseInt(g.zakaNumber, 10)}`} className="px-3 py-1 rounded bg-blue-600 text-white inline-block">Register member</a>
+                        )}
+                        {g.member?.fullName && (
+                          <button disabled={busy} onClick={() => addPending(g)} className="px-3 py-1 rounded bg-emerald-600 text-white disabled:opacity-50">
+                            {busy ? 'Adding…' : `Add ${g.ticks.length} tick${g.ticks.length === 1 ? '' : 's'} to system`}
+                          </button>
+                        )}
+                        <button disabled={busy} onClick={() => dismissPending(g)} className="px-3 py-1 rounded border border-gray-300 bg-white disabled:opacity-50">Not payments</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

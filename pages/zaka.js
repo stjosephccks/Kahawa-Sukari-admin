@@ -79,6 +79,16 @@ export default function ZakaPage() {
     fetchZakas();
   }, [session, status, fetchZakas, router]);
 
+  // Opened from the Zaka Register page ("Register member") with /zaka?new=<number>:
+  // open the Add form with the number filled in, and go back there after saving.
+  const fromRegister = Boolean(router.query.new);
+  useEffect(() => {
+    if (!router.isReady || !router.query.new) return;
+    setEditingZaka(null);
+    setFormData({ zakaNumber: String(router.query.new), fullName: '', mobileNumber: '', mobileNumber2: '', group: '' });
+    setShowForm(true);
+  }, [router.isReady, router.query.new]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -86,6 +96,10 @@ export default function ZakaPage() {
         await axios.put('/api/zaka', { ...formData, _id: editingZaka._id });
       } else {
         await axios.post('/api/zaka', formData);
+        if (fromRegister) {
+          router.push('/zaka-register');
+          return;
+        }
       }
       
       setFormData({ zakaNumber: '', fullName: '', mobileNumber: '', mobileNumber2: '', group:'' });

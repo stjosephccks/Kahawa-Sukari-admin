@@ -19,13 +19,14 @@ export const REGISTER_CSS = `
 .zr-tick { color: #d0021b; font-weight: 700; font-size: 9.5pt; line-height: 1; vertical-align: middle; }
 .zr-src { color: #d0021b; font-size: 5.5pt; font-weight: 700; line-height: 1; margin-left: 0.3mm; vertical-align: middle; }
 .zr-new { background: #fff3a3; }
+.zr-pending { background: #ffc58a; }
 .zr-footer { display: flex; justify-content: space-between; font-size: 7pt; line-height: 1; color: #333; margin-top: 1.5mm; }
 @media print {
   @page { size: A4 landscape; margin: 9mm 8mm; }
   html, body { margin: 0; padding: 0; background: #fff; }
   .zr-page { break-after: page; page-break-after: always; }
   .zr-page:last-child { break-after: auto; page-break-after: auto; }
-  .zr-table .zr-total, .zr-new { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .zr-table .zr-total, .zr-new, .zr-pending { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .zr-no-print { display: none !important; }
 }
 `;
@@ -46,16 +47,21 @@ export default function ZakaRegisterPage({ page, years, cells, options = {}, pri
   const rows = [];
   for (let z = page.start; z <= page.end; z++) rows.push(z);
   const usedSources = new Set();
+  let usedPending = false;
 
   const body = rows.map(z => {
     const row = cells[z];
     const tds = [];
     [0, 1].forEach(y => {
       for (let m = 0; m < 12; m++) {
-        const c = row && row[y * 12 + m];
+        let c = row && row[y * 12 + m];
+        if (c && c.p) {
+          if (options.hidePending) c = null; else usedPending = true;
+        }
         if (c) for (const s of c.s) usedSources.add(s);
+        const cls = c && c.p ? 'zr-pending' : c && options.markNew && c.n ? 'zr-new' : undefined;
         tds.push(
-          <td key={`${y}-${m}`} className={c && options.markNew && c.n ? 'zr-new' : undefined}>
+          <td key={`${y}-${m}`} className={cls}>
             {c && <span className="zr-tick">✓</span>}
             {c && options.showSource && <span className="zr-src">{c.s}</span>}
           </td>
@@ -92,11 +98,12 @@ export default function ZakaRegisterPage({ page, years, cells, options = {}, pri
         </thead>
         <tbody>{body}</tbody>
       </table>
-      {(options.footer || options.showSource) && (
+      {(options.footer || options.showSource || usedPending) && (
         <div className="zr-footer">
           <span>
             {options.showSource && [...usedSources].sort().map(s => `${s} = ${SOURCE_NAMES[s] || s}`).join('   ')}
             {options.markNew && options.since && `   Highlighted = recorded since ${options.since}`}
+            {usedPending && '   Orange = ticked in the book, zaka number not registered in the system'}
           </span>
           {options.footer && (
             <span>Book {page.book} · Page {page.page} · Zaka {padZaka(page.start)}–{padZaka(page.end)} · Printed {printedOn}</span>
