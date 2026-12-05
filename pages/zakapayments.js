@@ -3,6 +3,8 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/router';
 import Layout from '@/components/Layout';
 import axios from 'axios';
+import PaidMonthsStrip from '@/components/PaidMonthsStrip';
+import { sendWithPaidMonthCheck, CancelledByUser } from '@/lib/paidMonthGuard';
 import { ROLES } from '@/models/Admin';
 
 export default function ZakaPaymentsPage() {
@@ -167,14 +169,15 @@ export default function ZakaPaymentsPage() {
     }
     try {
       if (editingPayment) {
-        await axios.put('/api/zakapayments', { ...formData, _id: editingPayment._id });
+        await sendWithPaidMonthCheck('put', '/api/zakapayments', { ...formData, _id: editingPayment._id });
       } else {
-        await axios.post('/api/zakapayments', formData);
+        await sendWithPaidMonthCheck('post', '/api/zakapayments', formData);
       }
       
       resetForm();
       fetchPayments();
     } catch (err) {
+      if (err instanceof CancelledByUser) { setError(err.message); return; }
       setError(err.response?.data?.error || 'Failed to save payment record');
     }
   };
@@ -445,6 +448,9 @@ export default function ZakaPaymentsPage() {
                       <option key={year} value={year}>{year}</option>
                     ))}
                   </select>
+                </div>
+                <div className="mb-4">
+                  <PaidMonthsStrip zakaNumber={formData.zakaNumber} year={formData.year} months={formData.month ? [formData.month] : []} />
                 </div>
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">

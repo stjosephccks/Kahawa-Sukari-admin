@@ -2,6 +2,16 @@ import Layout from "@/components/Layout";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import PaidMonthsStrip from "@/components/PaidMonthsStrip";
+import { sendWithPaidMonthCheck, CancelledByUser } from "@/lib/paidMonthGuard";
+
+// M-Pesa TransTime "20260929134600" -> "29 Sep 2026, 13:46"
+const formatTransTime = (t) => {
+    const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(String(t || ''));
+    if (!m) return t || '-';
+    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m[2], 10) - 1];
+    return `${parseInt(m[3], 10)} ${mon} ${m[1]}, ${m[4]}:${m[5]}`;
+};
 
 export default function UnmatchedMpesa() {
     const [payments, setPayments] = useState([]);
@@ -139,12 +149,15 @@ export default function UnmatchedMpesa() {
 
     function handleProcess(payment) {
         setProcessingPayment(payment);
+        // No month in the reference: default to the month the member PAID in (not today's month)
+        const paid = /^(\d{4})(\d{2})/.exec(String(payment.transTime || ''));
+        const paidMonth = paid ? new Date(Date.UTC(+paid[1], +paid[2] - 1, 15)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }) : null;
         setFormData({
             assignedZakaNumber: payment.parsedZakaNumber || payment.billRefNumber || '',
             assignedMonth: (payment.parsedMonths && payment.parsedMonths.length > 0)
                 ? payment.parsedMonths.join(', ')
-                : (payment.parsedMonth || new Date().toLocaleString('default', { month: 'long' })),
-            assignedYear: payment.parsedYear || new Date().getFullYear(),
+                : (payment.parsedMonth || paidMonth || new Date().toLocaleString('en-US', { month: 'long' })),
+            assignedYear: payment.parsedYear || (paid ? +paid[1] : new Date().getFullYear()),
             sendSms: true
         });
         setShowProcessModal(true);
@@ -155,13 +168,14 @@ export default function UnmatchedMpesa() {
         if (submitting) return; // ignore double-clicks
         setSubmitting(true);
         try {
-            await axios.post('/api/unmatched-mpesa', {
+            await sendWithPaidMonthCheck('post', '/api/unmatched-mpesa', {
                 _id: processingPayment._id,
                 ...formData
             });
             setShowProcessModal(false);
             loadPayments();
         } catch (error) {
+            if (error instanceof CancelledByUser) return; // admin chose to fix the month; keep the form open
             console.error('Error processing payment:', error);
             alert(error.response?.data?.error || 'Failed to process payment');
             if (error.response?.status === 409) {
@@ -484,6 +498,7 @@ export default function UnmatchedMpesa() {
                                 <p><strong>Amount:</strong> KES {processingPayment.transAmount.toLocaleString()}</p>
                                 <p><strong>Phone:</strong> <span className="font-mono">{processingPayment.msisdn}</span></p>
                                 <p><strong>Ref #:</strong> {processingPayment.billRefNumber || 'N/A'}</p>
+                                <p><strong>Paid on:</strong> {formatTransTime(processingPayment.transTime)}</p>
                             </div>
                             <form onSubmit={handleSubmitProcess}>
                                 <div className="space-y-3.5 text-xs">
@@ -510,6 +525,11 @@ export default function UnmatchedMpesa() {
                                         />
                                         <p className="text-[10px] text-gray-500 mt-1">Separate multiple months with commas (e.g. August, September)</p>
                                     </div>
+                                    <PaidMonthsStrip
+                                        zakaNumber={formData.assignedZakaNumber}
+                                        year={formData.assignedYear}
+                                        months={String(formData.assignedMonth || '').split(',')}
+                                    />
                                     <div>
                                         <label className="block font-semibold text-gray-700 mb-1">Year</label>
                                         <select

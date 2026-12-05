@@ -3,6 +3,7 @@ import { ZakaPayment } from "@/models/ZakaPayment";
 import { Zaka } from "@/models/Zaka";
 import { mongooseConnect } from "@/lib/mongoose";
 import { requireAdmin } from "@/lib/auth";
+import { findPaidMonths, refuseIfAlreadyPaid } from "@/lib/paidMonths";
 
 const PAYMENT_METHODS = ['cash', 'mpesa', 'bank', 'cheque', 'register'];
 
@@ -151,6 +152,10 @@ export default async function handle(req, res) {
         });
       }
 
+      // Month already paid by this member? Ask the admin to confirm first.
+      const alreadyPaid = await findPaidMonths({ memberId: zakaMember._id, year, months: [month] });
+      if (refuseIfAlreadyPaid(res, { paid: alreadyPaid, member: zakaMember, year, confirmed: req.body.confirmPaidMonths === true })) return;
+
       const paymentDoc = await ZakaPayment.create({
         zakaNumber: zakaNumber.trim(),
         zakaMember: zakaMember._id,
@@ -198,6 +203,16 @@ export default async function handle(req, res) {
       if (zakaNumber) updateData.zakaNumber = zakaNumber.trim();
       if (month) updateData.month = month;
       if (year) updateData.year = parseInt(year);
+
+      // Moving the payment to another month/member that is already paid? Ask first.
+      const newMemberId = updateData.zakaMember || existingPayment.zakaMember;
+      const newMonth = updateData.month || existingPayment.month;
+      const newYear = updateData.year || existingPayment.year;
+      if (String(newMemberId) !== String(existingPayment.zakaMember) || newMonth !== existingPayment.month || newYear !== existingPayment.year) {
+        const member = await Zaka.findById(newMemberId).select('zakaNumber fullName').lean();
+        const alreadyPaid = await findPaidMonths({ memberId: newMemberId, year: newYear, months: [newMonth], excludeId: existingPayment._id });
+        if (member && refuseIfAlreadyPaid(res, { paid: alreadyPaid, member, year: newYear, confirmed: req.body.confirmPaidMonths === true })) return;
+      }
       if (notes !== undefined) updateData.notes = notes ? notes.trim() : '';
 
       const unsetData = {};

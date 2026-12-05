@@ -4,6 +4,7 @@ import { Zaka } from '@/models/Zaka';
 import { ZakaPayment } from '@/models/ZakaPayment';
 import { requireAdmin } from '@/lib/auth';
 import { MpesaCallbackLog } from '@/models/MpesaCallbackLog';
+import { findPaidMonths, refuseIfAlreadyPaid } from '@/lib/paidMonths';
 
 // Escape user input so it is matched literally inside a regex
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -159,6 +160,14 @@ export default async function handle(req, res) {
       if (alreadyInZaka) {
         return res.status(409).json({ error: "This M-Pesa transaction is already recorded in Zaka Payments" });
       }
+
+      // Month(s) already paid by this member? Ask the admin to confirm first.
+      const alreadyPaid = await findPaidMonths({
+        memberId: zakaMember._id, zakaVariants, year: assignedYear, months: monthsList
+      });
+      if (refuseIfAlreadyPaid(res, {
+        paid: alreadyPaid, member: zakaMember, year: assignedYear, confirmed: req.body.confirmPaidMonths === true
+      })) return;
 
       // Atomically claim the record: a double-click or a second admin gets
       // "already processed" instead of creating duplicate payments

@@ -3,6 +3,8 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/router';
 import Layout from '@/components/Layout';
 import axios from 'axios';
+import PaidMonthsStrip from '@/components/PaidMonthsStrip';
+import { sendWithPaidMonthCheck, CancelledByUser } from '@/lib/paidMonthGuard';
 
 export default function SMSPage() {
   const { data: session, status } = useSession();
@@ -337,7 +339,7 @@ export default function SMSPage() {
 
   const handleQuickPayment = async () => {
     try {
-      await axios.post('/api/zakapayments', paymentFormData);
+      await sendWithPaidMonthCheck('post', '/api/zakapayments', paymentFormData);
       setShowPaymentModal(false);
       setPaymentFormData({
         zakaNumber: '',
@@ -354,6 +356,7 @@ export default function SMSPage() {
         fetchPaymentFilteredRecipients();
       }
     } catch (err) {
+      if (err instanceof CancelledByUser) { setError(err.message); return; }
       setError(err.response?.data?.error || 'Failed to record payment');
     }
   };
@@ -931,6 +934,9 @@ export default function SMSPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
                   required
                 />
+              </div>
+              <div className="mb-4">
+                <PaidMonthsStrip zakaNumber={paymentFormData.zakaNumber} year={paymentFormData.year} months={paymentFormData.month ? [paymentFormData.month] : []} />
               </div>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
