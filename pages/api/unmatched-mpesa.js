@@ -99,6 +99,8 @@ export default async function handle(req, res) {
       }
 
       const { _id, assignedZakaNumber, assignedMonth, assignedMonths, assignedYear } = req.body;
+      // SMS is sent unless the admin explicitly chose not to
+      const sendSms = req.body.sendSms !== false && req.body.sendSms !== 'false';
 
       if (!_id || !assignedZakaNumber || (!assignedMonth && (!assignedMonths || assignedMonths.length === 0)) || !assignedYear) {
         return res.status(400).json({
@@ -194,7 +196,7 @@ export default async function handle(req, res) {
           mpesaTransactionDate: transactionDate,
           mpesaPaybillNumber: unmatchedPayment.businessShortCode,
           recordedBy: adminName || 'Admin (Manual)',
-          notes: `Manually processed from unmatched M-Pesa payment (${m} ${assignedYear}). Original ref: ${unmatchedPayment.billRefNumber}`
+          notes: `Manually processed from unmatched M-Pesa payment (${m} ${assignedYear}). Original ref: ${unmatchedPayment.billRefNumber}${sendSms ? '' : ' | SMS not sent (admin choice)'}`
         });
 
         createdPayments.push(paymentDoc);
@@ -227,23 +229,31 @@ export default async function handle(req, res) {
         { new: true }
       );
 
-      // Send single consolidated SMS confirmation
-      try {
-        const primaryPayment = createdPayments[0];
-        await mpesaService.sendPaymentConfirmation(
-          zakaMember,
-          primaryPayment,
-          smsMonthStr,
-          parseInt(assignedYear),
-          unmatchedPayment.msisdn  // the M-Pesa sender's phone
-        );
-        console.log(`[SMS] Sent confirmation for manually processed payment: zakaNumber=${zakaMember.zakaNumber}`);
-      } catch (smsError) {
-        console.error('Error sending SMS for manually processed payment:', smsError);
+      // Send single consolidated SMS confirmation (unless the admin unticked it)
+      let smsResult = 'skipped';
+      if (sendSms) {
+        try {
+          const primaryPayment = createdPayments[0];
+          await mpesaService.sendPaymentConfirmation(
+            zakaMember,
+            primaryPayment,
+            smsMonthStr,
+            parseInt(assignedYear),
+            unmatchedPayment.msisdn  // the M-Pesa sender's phone
+          );
+          console.log(`[SMS] Sent confirmation for manually processed payment: zakaNumber=${zakaMember.zakaNumber}`);
+          smsResult = 'sent';
+        } catch (smsError) {
+          console.error('Error sending SMS for manually processed payment:', smsError);
+          smsResult = 'failed';
+        }
+      } else {
+        console.log(`[SMS] Skipped by admin for manually processed payment: zakaNumber=${zakaMember.zakaNumber}, TransID=${unmatchedPayment.transID}`);
       }
 
       return res.json({
-        message: "Payment processed successfully",
+        message: sendSms ? "Payment processed and SMS sent" : "Payment processed (no SMS sent)",
+        sms: smsResult,
         payments: createdPayments,
         unmatchedPayment: processedPayment
       });

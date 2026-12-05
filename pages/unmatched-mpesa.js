@@ -26,7 +26,8 @@ export default function UnmatchedMpesa() {
     const [formData, setFormData] = useState({
         assignedZakaNumber: '',
         assignedMonth: new Date().toLocaleString('default', { month: 'long' }),
-        assignedYear: new Date().getFullYear()
+        assignedYear: new Date().getFullYear(),
+        sendSms: true
     });
 
     useEffect(() => {
@@ -143,7 +144,8 @@ export default function UnmatchedMpesa() {
             assignedMonth: (payment.parsedMonths && payment.parsedMonths.length > 0)
                 ? payment.parsedMonths.join(', ')
                 : (payment.parsedMonth || new Date().toLocaleString('default', { month: 'long' })),
-            assignedYear: payment.parsedYear || new Date().getFullYear()
+            assignedYear: payment.parsedYear || new Date().getFullYear(),
+            sendSms: true
         });
         setShowProcessModal(true);
     }
@@ -521,6 +523,20 @@ export default function UnmatchedMpesa() {
                                             ))}
                                         </select>
                                     </div>
+                                    <label className="flex items-start gap-2.5 p-3 rounded-lg border border-gray-200 bg-gray-50 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={formData.sendSms}
+                                            onChange={(e) => setFormData({...formData, sendSms: e.target.checked})}
+                                            className="mt-0.5 h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                                        />
+                                        <span>
+                                            <span className="block font-semibold text-gray-700">Send confirmation SMS to the member</span>
+                                            <span className="block text-[10px] text-gray-500 mt-0.5">
+                                                Untick when recording old payments the member was already told about.
+                                            </span>
+                                        </span>
+                                    </label>
                                 </div>
                                 <div className="flex justify-end gap-2 mt-6">
                                     <button
@@ -535,7 +551,7 @@ export default function UnmatchedMpesa() {
                                         disabled={submitting}
                                         className="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm transition-colors"
                                     >
-                                        {submitting ? 'Processing...' : 'Process Payment'}
+                                        {submitting ? 'Processing...' : (formData.sendSms ? 'Process & Send SMS' : 'Process (no SMS)')}
                                     </button>
                                 </div>
                             </form>
