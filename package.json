@@ -27,6 +27,7 @@
     "date-fns": "^2.30.0",
     "draft-js": "^0.11.7",
     "draftjs-to-html": "^0.9.1",
+    "exceljs": "^4.4.0",
     "formidable": "^3.5.4",
     "html-to-draftjs": "^1.5.0",
     "jsonwebtoken": "^9.0.2",

@@ -33,7 +33,8 @@ const ZakaPaymentSchema = new Schema({
   paymentMethod: {
     type: String,
     required: false,
-    enum: ['cash', 'mpesa', 'bank', 'cheque'],
+    // 'register' = backdated from the hard-copy register book (no amount, never SMSed)
+    enum: ['cash', 'mpesa', 'bank', 'cheque', 'register'],
     default: 'cash'
   },
   // Cheque specific field (only set when paymentMethod is 'cheque')

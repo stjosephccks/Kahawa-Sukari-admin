@@ -83,7 +83,7 @@ export default async function handle(req, res) {
                   if (payment) {
                     return {
                       ...recipient,
-                      amount: payment.amount.toString(),
+                      amount: payment.amount != null ? payment.amount.toString() : '',
                       month: payment.month,
                       year: payment.year
                     };
