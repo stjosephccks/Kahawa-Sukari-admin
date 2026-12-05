@@ -26,7 +26,12 @@ const H3 = 3 * 3600 * 1000;
   await client.connect();
   try {
     const zp = client.db().collection('zakapayments');
-    const q = { recordedBy: 'M-Pesa System', mpesaTransactionDate: { $exists: true }, createdAt: { $lt: cutoff }, tzFixed: { $ne: true } };
+    // Only records whose payment time is AFTER the time they were saved (impossible
+    // unless stored 3h late), so correctly stored payments are never shifted
+    const q = {
+      recordedBy: 'M-Pesa System', mpesaTransactionDate: { $exists: true }, createdAt: { $lt: cutoff }, tzFixed: { $ne: true },
+      $expr: { $gt: ['$mpesaTransactionDate', '$createdAt'] }
+    };
     const docs = await zp.find(q).project({ mpesaReceipt: 1, paymentDate: 1, mpesaTransactionDate: 1, createdAt: 1 }).toArray();
     // Sanity: a payment cannot happen after it was saved; with the bug almost all are ~3h "in the future"
     const ahead = docs.filter(d => d.mpesaTransactionDate > d.createdAt).length;
