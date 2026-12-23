@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import PaidMonthsStrip from "@/components/PaidMonthsStrip";
 import { sendWithPaidMonthCheck, CancelledByUser } from "@/lib/paidMonthGuard";
+import { looksLikeNotZaka } from "@/lib/utils/notZakaRef";
 
 // M-Pesa TransTime "20260929134600" -> "29 Sep 2026, 13:46"
 const formatTransTime = (t) => {
@@ -159,7 +160,7 @@ export default function UnmatchedMpesa() {
                 : (payment.parsedMonth || paidMonth || new Date().toLocaleString('en-US', { month: 'long' })),
             assignedYear: payment.parsedYear || (paid ? +paid[1] : new Date().getFullYear()),
             // A payer thanked by text when they paid (website, no zaka number) does not get a second text on processing
-            sendSms: payment.payPage?.smsStatus !== 'sent'
+            sendSms: payment.payPage?.smsStatus !== 'sent' && !looksLikeNotZaka(payment.billRefNumber)
         });
         setShowProcessModal(true);
     }
@@ -506,6 +507,9 @@ export default function UnmatchedMpesa() {
                                 <p><strong>Ref #:</strong> {processingPayment.billRefNumber || 'N/A'}</p>
                                 {processingPayment.payPage?.smsStatus === 'sent' && (
                                     <p className="text-emerald-700"><strong>Thank-you text:</strong> already sent when they paid, so processing will not text them again.</p>
+                                )}
+                                {looksLikeNotZaka(processingPayment.billRefNumber) && (
+                                    <p className="text-amber-700"><strong>Looks like sadaka / another collection,</strong> not zaka. The SMS box starts unticked.</p>
                                 )}
                                 {processingPayment.payPage && (
                                     <p className="text-indigo-700"><strong>{processingPayment.payPage.noZaka ? 'Name entered on the website:' : 'Paid on the website for:'}</strong> {processingPayment.payPage.name}</p>
