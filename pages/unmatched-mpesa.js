@@ -407,6 +407,11 @@ export default function UnmatchedMpesa() {
                                             </td>
                                             <td className="px-3.5 py-3 text-xs font-semibold text-gray-800">
                                                 {payment.billRefNumber || '-'}
+                                                {payment.payPage && (
+                                                    <span className="block mt-0.5 text-[11px] font-medium text-indigo-700" title="Typed on the website pay page">
+                                                        {payment.payPage.noZaka ? 'Name entered: ' : 'Paid on the website for: '}{payment.payPage.name}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-3.5 py-3 whitespace-nowrap">
                                                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${getPaybillSourceBadge(payment.paybillSource)}`}>
@@ -498,6 +503,9 @@ export default function UnmatchedMpesa() {
                                 <p><strong>Amount:</strong> KES {processingPayment.transAmount.toLocaleString()}</p>
                                 <p><strong>Phone:</strong> <span className="font-mono">{processingPayment.msisdn}</span></p>
                                 <p><strong>Ref #:</strong> {processingPayment.billRefNumber || 'N/A'}</p>
+                                {processingPayment.payPage && (
+                                    <p className="text-indigo-700"><strong>{processingPayment.payPage.noZaka ? 'Name entered on the website:' : 'Paid on the website for:'}</strong> {processingPayment.payPage.name}</p>
+                                )}
                                 <p><strong>Paid on:</strong> {formatTransTime(processingPayment.transTime)}</p>
                             </div>
                             <form onSubmit={handleSubmitProcess}>

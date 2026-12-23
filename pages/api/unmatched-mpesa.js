@@ -5,6 +5,7 @@ import { ZakaPayment } from '@/models/ZakaPayment';
 import { requireAdmin } from '@/lib/auth';
 import { MpesaCallbackLog } from '@/models/MpesaCallbackLog';
 import { findPaidMonths, refuseIfAlreadyPaid } from '@/lib/paidMonths';
+import { addPayPageNames } from '@/lib/payPageNames';
 
 // Escape user input so it is matched literally inside a regex
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -65,7 +66,7 @@ export default async function handle(req, res) {
       const callbackIssues = await MpesaCallbackLog.countDocuments(mpesaService.stuckCallbackQuery());
 
       return res.json({
-        payments,
+        payments: await addPayPageNames(payments),
         callbackIssues,
         pagination: {
           page,
