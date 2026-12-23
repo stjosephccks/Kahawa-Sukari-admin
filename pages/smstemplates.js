@@ -98,7 +98,7 @@ export default function SmsTemplates() {
     const availableVariables = {
         mpesa_confirmation: ['fullName', 'zakaNumber', 'month', 'year', 'amount', 'receipt', 'paybill'],
         payment_confirmation: ['fullName', 'zakaNumber', 'month', 'year', 'amount'],
-        payment_received_no_zaka: ['fullName', 'firstName', 'amount', 'receipt', 'church'],
+        payment_received_no_zaka: ['firstName', 'lastName', 'fullName', 'month', 'year', 'amount', 'receipt', 'church'],
         custom: ['fullName', 'zakaNumber', 'month', 'year', 'amount']
     };
 
