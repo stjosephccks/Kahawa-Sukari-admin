@@ -158,7 +158,8 @@ export default function UnmatchedMpesa() {
                 ? payment.parsedMonths.join(', ')
                 : (payment.parsedMonth || paidMonth || new Date().toLocaleString('en-US', { month: 'long' })),
             assignedYear: payment.parsedYear || (paid ? +paid[1] : new Date().getFullYear()),
-            sendSms: true
+            // A payer thanked by text when they paid (website, no zaka number) does not get a second text on processing
+            sendSms: payment.payPage?.smsStatus !== 'sent'
         });
         setShowProcessModal(true);
     }
@@ -503,6 +504,9 @@ export default function UnmatchedMpesa() {
                                 <p><strong>Amount:</strong> KES {processingPayment.transAmount.toLocaleString()}</p>
                                 <p><strong>Phone:</strong> <span className="font-mono">{processingPayment.msisdn}</span></p>
                                 <p><strong>Ref #:</strong> {processingPayment.billRefNumber || 'N/A'}</p>
+                                {processingPayment.payPage?.smsStatus === 'sent' && (
+                                    <p className="text-emerald-700"><strong>Thank-you text:</strong> already sent when they paid, so processing will not text them again.</p>
+                                )}
                                 {processingPayment.payPage && (
                                     <p className="text-indigo-700"><strong>{processingPayment.payPage.noZaka ? 'Name entered on the website:' : 'Paid on the website for:'}</strong> {processingPayment.payPage.name}</p>
                                 )}
