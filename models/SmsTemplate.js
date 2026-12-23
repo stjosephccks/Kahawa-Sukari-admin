@@ -10,7 +10,7 @@ const SmsTemplateSchema = new Schema({
   type: {
     type: String,
     required: true,
-    enum: ['mpesa_confirmation', 'payment_confirmation', 'payment_reminder', 'weekly_reminder', 'custom']
+    enum: ['mpesa_confirmation', 'payment_confirmation', 'payment_received_no_zaka', 'payment_reminder', 'weekly_reminder', 'custom']
   },
   template: {
     type: String,

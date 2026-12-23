@@ -98,6 +98,7 @@ export default function SmsTemplates() {
     const availableVariables = {
         mpesa_confirmation: ['fullName', 'zakaNumber', 'month', 'year', 'amount', 'receipt', 'paybill'],
         payment_confirmation: ['fullName', 'zakaNumber', 'month', 'year', 'amount'],
+        payment_received_no_zaka: ['fullName', 'firstName', 'amount', 'receipt', 'church'],
         custom: ['fullName', 'zakaNumber', 'month', 'year', 'amount']
     };
 
@@ -125,6 +126,7 @@ export default function SmsTemplates() {
                         <option value="">All Types</option>
                         <option value="mpesa_confirmation">M-Pesa Confirmation</option>
                         <option value="payment_confirmation">Payment Confirmation</option>
+                        <option value="payment_received_no_zaka">Website payment - no zaka number</option>
                         <option value="custom">Custom</option>
                     </select>
                 </div>
@@ -157,6 +159,7 @@ export default function SmsTemplates() {
                                         >
                                             <option value="mpesa_confirmation">M-Pesa Confirmation</option>
                                             <option value="payment_confirmation">Payment Confirmation</option>
+                        <option value="payment_received_no_zaka">Website payment - no zaka number</option>
                                             <option value="custom">Custom</option>
                                         </select>
                                     </div>
